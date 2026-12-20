@@ -333,9 +333,15 @@ def test_timing_off_logs_nothing_and_sends_the_same_commands():
     assert on.log == off.log
 
 
+# The last commit before the tool change speed-ups. These tests used HEAD while
+# the speed-ups were uncommitted; once 8cf8fc0 committed them, HEAD had them
+# too and stopped being "today's" commands to compare against.
+BEFORE_SPEED_UPS = "788b803"
+
+
 def _head_module(tmp_path):
     try:
-        text = subprocess.run(["git", "show", "HEAD:" + REL], cwd=ROOT,
+        text = subprocess.run(["git", "show", BEFORE_SPEED_UPS + ":" + REL], cwd=ROOT,
                               capture_output=True, text=True, check=True).stdout
     except (OSError, subprocess.CalledProcessError):
         pytest.skip("git history not available")

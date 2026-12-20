@@ -4,6 +4,18 @@ All notable Strata Firmware (formerly No Purge Firmware) changes are recorded he
 feature can be implemented and replica-tested without yet being validated on
 both printer models or through every real-world workflow.
 
+## [Unreleased] - feed-only
+
+- **R11: Load on the Filament page is always usable, with a typed load
+  length.** A Creator 5 head has no unload: cut the filament, feed the new one
+  in and press Load. Load is no longer greyed out after a filament change, and
+  feeds the head whatever the screen thinks is loaded. A "Load length (mm)" box
+  under Load sets how far it feeds (1-500 mm, 130 by default, the same as
+  before); the screen keeps it. *(Tested on a Creator 5 Pro, 20/12/2026.)*
+  R11 is the first feed release carrying v2: a printer on 1.1.0 or later that
+  updates gets v2's screen, Klipper and configuration. The board firmware
+  package and the first-start steps still come with the USB install only.
+
 ## [2.0.0] - 2026-12-20
 
 The v2 USB release. Install it from a USB stick; it is not on the OTA feed.
