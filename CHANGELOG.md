@@ -6,6 +6,15 @@ both printer models or through every real-world workflow.
 
 ## [Unreleased] - feed-only
 
+- **R13: print time and filament used stay right on multi-colour prints.**
+  Each tool change knocked the new head's filament off the running total, and
+  while that total sat at or under zero Klipper counted the time as "not
+  started yet". On a 4-colour print that showed in Fluidd or Mainsail as a
+  96 hour estimate and 6 minutes printed after 46 minutes. Klipper now picks
+  up from the new head at a tool change instead of subtracting (Klipper's own
+  fix, 2dd73d043, taken into our Klipper). *(Static tests run on Klipper's own
+  print_stats code; not yet seen on a print.)*
+
 - **R12: a print taller than 180 mm no longer ends with the head running
   through it.** The Creator 5 Pro profile ends a print by moving to Z180; on a
   taller print that raised the bed back up into the head, and the head then
