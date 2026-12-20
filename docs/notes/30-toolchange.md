@@ -99,7 +99,7 @@ sensors and Klipper config and has nothing to compare against.
 5. Dock motion is not the app's. The sequences above are what firmwareExe
    does; the port keeps their sensor gates, attempts and lock steps but moves
    differently, tuned on hardware:
-   - one feed (`fast_feed`, 36000) and accel (`accel_move`, 9600) for all
+   - one feed (`fast_feed`, 36000) and accel (`accel_move`, 8640) for all
      travel, with `SQUARE_CORNER_VELOCITY` 20 and `MINIMUM_CRUISE_RATIO` 0
      for the length of a sequence (restored after);
    - no X280 approach stage or dockX-10 release stage: the head travels to a
@@ -108,8 +108,15 @@ sensors and Klipper config and has nothing to compare against.
    - the turn from the Y run into a dock lane is a quarter arc
      (`corner_radius`, 20) kept at X ≤ `x_safe`; the Y run itself may be
      diagonal when the head starts inside the corridor;
-   - pickup runs `MOTOR_GRAB2` at the dock instead of after a 20 mm pullback
-     (its `MANUAL_STEPPER` flushes the lookahead, so the pullback stopped the
-     head dead), then leaves the span at 20 mm/s and travels on with no stop;
+   - pickup keeps the app's pullback between the lock stages: after
+     `MOTOR_GRAB` the head draws the tool `lock_bed_distance` (20 mm) out of
+     the dock, then runs `MOTOR_GRAB2`. Without it the far docks (T2/T3) do
+     not latch. The pullback runs at the app's F4800 and accel 8000
+     (`bed_in_speed`, `bed_in_accel`; 0 gives the v1 20 mm/s at accel 50).
+     `MOTOR_GRAB2` is `SYNC=1`, so the head stays stopped until the second
+     lock stage has finished. It then leaves for `x_safe` as a travel move
+     (`fast_exit_after_lock`; False gives the v1 20 mm/s);
+   - during a change Klipper's restart pause is 0.1 s, not 0.25 s
+     (`change_start_delay`), put back after the move back to the print;
    - after a confirmed unlock the empty carriage leaves at travel speed.
    `grabSpeed`/`grabSpeedSlow` from test.json therefore have no counterpart.

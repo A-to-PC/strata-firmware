@@ -23,5 +23,16 @@ fi
 # statement of either, so there is nowhere for the two to disagree.
 \"\$FF_PYTHON\" \$MODDIR/bin/ff-startup.py --no-bringup --no-klipper \
     || echo \"ff-startup: !! returned \$? -- the next boot will try again\"
+
+# Board firmware, after a flash: the checks that need Klipper up (the boards
+# report the new version, Klipper reaches ready), and stock queued, with a
+# dialog asking for a power cycle, if either fails. DETACHED, because the screen waits on this service and
+# the checks can take a minute and a half. Nothing queued: it reads one marker
+# and stops.
+BFW_MARKER=/usr/data/anvil-data/board-firmware/marker.json
+if [ -x \$MODDIR/bin/strata-board-fw ] && [ -f \$BFW_MARKER ] \
+        && ! grep -q '\"phase\": \"done\"' \$BFW_MARKER; then
+    \$MODDIR/bin/strata-board-fw --detach verify >/dev/null
+fi
 exit 0
 "

@@ -758,7 +758,7 @@ class FFPA:
                 # and failed E0053 with the clamp closing on air). Dead
                 # reckoning is not a position source: re-measure. Z never
                 # moves under the latch and keeps its homing.
-                self._run('G28 X Y')
+                self._run('G28 X Y NOPARK=1')
                 self._wait_moves()
             except self.printer.command_error:
                 pass

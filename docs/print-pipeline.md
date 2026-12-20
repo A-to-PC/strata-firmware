@@ -87,14 +87,18 @@ tool-presence gate raises before anything heats, homes or grabs, and there is
 no origin for which skipping it is right. It then runs `START_PRINT` if its
 `prepare` variable is 1, which is the shipped default.
 
-`START_PRINT` follows the app's order, with the app's own addresses noted in
-the config beside each step: `_FF_PREFLIGHT` for every tool in `TOOLS=`, then
-`G90`, `M82`, `BED_MESH_CLEAR`, `G28`, `SET_GCODE_OFFSET X=0 Y=0 MOVE=1`,
-`SET_IDLE_TIMEOUT TIMEOUT=864000`, `M140` so the bed heats **during** the
-clean, `_FF_NOZZLE_CLEAN` for the used tools, `M190` and the optional soak,
-`G28 Z`, the mesh (calibrate or load), `M104` and `T<n>` to grab the first
-tool, and `TOOLCHANGE_SET_PRINT_OFFSET` for the thermal, bed and thin-layer
-terms.
+`START_PRINT` keeps the app's steps but not its order, with the app's own
+addresses noted in the config beside each step: `_FF_PREFLIGHT` for every tool
+in `TOOLS=`, then `G90`, `M82`, `BED_MESH_CLEAR`, `M140` so the bed heats from
+the start, `M104` to warm the first head **in its dock** to
+`dock_warm_delta` (60 °C) below its first-layer temperature, one
+`G28 NOPARK=1` (the bed heats on its way up, so there is no second `G28 Z`
+after `M190`), `SET_GCODE_OFFSET X=0 Y=0 MOVE=1`,
+`SET_IDLE_TIMEOUT TIMEOUT=864000`, `_FF_NOZZLE_CLEAN` for the used tools only
+when the Prime switch is on or the file says `CLEAN=1`, `M190` and the optional soak, the mesh (calibrate or load),
+`M104` and `T<n>` to grab the first tool once, and
+`TOOLCHANGE_SET_PRINT_OFFSET` for the thermal, bed and thin-layer terms. The
+slicer's own start G-code then primes the head with its prime line.
 
 The Z frame differs from the app's by design. The app applied one absolute
 offset per print; here every `T<n>` grab applies that tool's own

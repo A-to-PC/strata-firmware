@@ -91,9 +91,8 @@ takes all of them at once.
 | **The printer's own touchscreen interface** | HelixScreen, on the same screen. It is a different interface, not a reskin |
 | **Power-loss recovery** | A print interrupted by a power cut is lost |
 | **Timelapse** | Gone |
-| **The filament drying box** | It has its own controller that only the FlashForge app spoke to. Nothing drives it after the flash |
+| **The filament drying box** | It has its own controller that only the FlashForge app speaks to. Strata does not drive it yet |
 | **Automatic spool swap when filament runs out** | The print pauses at the tool that ran out, and waits for you |
-| **A door opening pausing the print** | Nothing happens when you open one |
 | **FlashForge firmware updates** | You install packages from the Releases page yourself. A FlashForge update, if you ever ran one, would overwrite the mod |
 
 ---

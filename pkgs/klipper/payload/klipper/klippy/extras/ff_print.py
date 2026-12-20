@@ -29,6 +29,9 @@
 #                lowest-numbered one it uses
 #   layer        the first `;HEIGHT:` -- the FIRST layer's height, which is
 #                what the print Z offset's thin-layer term wants
+#   max_z        Orca's `; max_z_height:` header line, the print's tallest point
+#   by_object    Orca's `; print_sequence = by object` (tail settings block)
+#   prime_tower  Orca's `; enable_prime_tower` (tail settings block)
 #   prime tower  Orca's single resolved wipe_tower_x/y plus width/brim/rotation
 #                values. In a multi-plate project the start-G-code placeholder
 #                may incorrectly expand to the first value of a comma-separated
@@ -172,6 +175,21 @@ def _parse_metadata(path):
         except ValueError:
             pass
 
+    # The tallest point of the print (Orca's header line), and whether it
+    # prints one object at a time (its settings block at the end). PAUSE needs
+    # both: in a print by object, finished objects stand taller than the
+    # layer being printed, and the trip to the purge chute must clear them.
+    max_z_match = re.search(r'^; max_z_height: ([0-9.]+)', head, re.M)
+    if max_z_match is not None:
+        try:
+            metadata['max_z'] = float(max_z_match.group(1))
+        except ValueError:
+            pass
+    sequence_match = re.search(r'^;\s*print_sequence\s*=\s*(.+?)\s*$',
+                               tail, re.M)
+    if sequence_match is not None:
+        metadata['by_object'] = sequence_match.group(1).lower() == 'by object'
+
     # Orca writes both a single resolved value and, for multi-plate projects,
     # a comma-separated list for wipe_tower_x/y. Match ONLY the single-value
     # lines: those are the coordinates actually used by the generated moves.
@@ -199,6 +217,13 @@ def _parse_metadata(path):
         value = resolved_float(option)
         if value is not None:
             metadata[key] = value
+
+    # Whether the file prints a prime tower at all. Without one the slicer
+    # gives a parked head its filament back at the part, and RESUME does the
+    # same after a pause. Absent (not an Orca file) stays unknown.
+    tower_enabled = resolved_float('enable_prime_tower')
+    if tower_enabled is not None:
+        metadata['prime_tower'] = tower_enabled != 0
 
     # Orca exposes only prime_tower_width as a setting; the other dimension
     # is generated from the required purge volume. Recover that real depth
@@ -416,6 +441,9 @@ class FFPrint:
             'nozzle': self.metadata.get('nozzle'),
             'bed': self.metadata.get('bed'),
             'layer': self.metadata.get('layer'),
+            'max_z': self.metadata.get('max_z'),
+            'by_object': self.metadata.get('by_object'),
+            'prime_tower': self.metadata.get('prime_tower'),
             'prime_tower_x': self.metadata.get('prime_tower_x'),
             'prime_tower_y': self.metadata.get('prime_tower_y'),
             'prime_tower_width': self.metadata.get('prime_tower_width'),

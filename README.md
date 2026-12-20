@@ -1,135 +1,287 @@
+<p align="center">
+  <img src="docs/strata-logo.png" width="240" alt="Strata Firmware logo: a print head laying down filament in layers like rock strata">
+</p>
+
 # Strata Firmware
 
-Custom firmware for the FlashForge **Creator 5** and **Creator 5 Pro**, by A to PC.
+**Custom firmware for the FlashForge Creator 5 and Creator 5 Pro, by A to PC.**
 
-It installs the way a normal FlashForge update does: copy one file to a USB
-stick, plug it in, power the printer on. No jailbreak, no soldering, no
-opening the case, no ssh needed to get started — the printer's own updater
-does the work.
+Four heads with no purge added by the firmware, faster tool changes, and a printer you can drive
+from your phone, your browser or the touchscreen. It installs from a USB
+stick the same way a FlashForge update does: no opening the case, no
+soldering, no computer skills needed to get started.
 
-Packages are published on the
-[Releases page](https://github.com/A-to-PC/strata-firmware/releases) —
-two files per release, one per model.
+**[Download from the Releases page](https://github.com/A-to-PC/strata-firmware/releases)**
+— one file for the Creator 5, one for the Creator 5 Pro.
 
-> **Disclaimer: use at your own risk.** This firmware is unofficial. It is not
-> made, endorsed or supported by FlashForge, and installing it may void your
+## Every feature at a glance
+
+**Less waste, faster prints**
+
+- ♻️ **No colour purge from the firmware.** Four heads, four colours, nothing dumped in the bin.
+- ⚡ **Tool changes in about 7.5 seconds**, down from 9 to 10, every one timed and logged.
+- 🚀 **A faster print start.** One home, one pick-up, no purge. Optional Prime if you want it.
+- ✂️ **Skip a failed part, keep the rest.** Cancel one object; the others print on.
+
+**Looks after itself**
+
+- ⏸️ **Pause, resume and cancel** from the screen or the browser, any time.
+- 🧵 **Runout and clog detection.** Pauses at the head that ran out.
+- 🅿️ **Parks out of the way.** Back left after every print and every Home; the bed drops for plate cleaning.
+- 💡 **Chamber light on at print start**, off by itself 10 minutes after.
+- 🌬️ **Fans that look after themselves.** Mainboard fan always on and quiet; chamber fans only when the chamber needs it.
+
+**Control it your way**
+
+- 📱 **HelixScreen on the touchscreen**, built for Klipper and four heads.
+- 🌐 **Mainsail in any web browser**, on your phone, tablet or computer.
+- 🎥 **A smooth live camera**, not a picture every few seconds.
+- 👁️ **Obico remote watching and failure detection**, linked from the touchscreen.
+- 🖨️ **Send prints from your slicer**: OrcaSlicer, Kobra Slicer and others.
+
+**Easy to keep up to date**
+
+- 🔔 **Updates over the network.** A bell tells you, one tap installs, nothing installs unless you say so.
+- 📐 **Your factory calibration comes with you**, and your settings survive every update.
+- ↩️ **The way back is always open.** FlashForge's own package puts it back to stock.
+
+**Calibration and quieter motors**
+
+- 🎯 **Every stock calibration on the touchscreen**: tool offsets, bed mesh, pressure advance, input shaping, VFA.
+- 🧭 **Three steps on the touchscreen after an install**: quiet motor firmware, its check, then calibrate everything.
+- 🔘 **Calibrate everything with one button** (`AC_CALIBRATE_ALL`), about 1 hour 35 minutes, old against new before you save.
+- 🔇 **Quieter motors.** Optional board firmware that removes FlashForge's 198 Hz motor hum, fail-safe back to stock.
+- 🎵 **Motor noise test.** Two minutes to hear whether your motors have the hum.
+
+**For tinkerers**
+
+- 🛠️ **Full, current Klipper** with proper toolchanger support; every step of a print is a macro you can read.
+- 🔑 **SSH as root**, and your own startup scripts kept across updates.
+
+**Previews** (built and bench-tested, not yet tried on a printer): 🛟 rescue stick ·
+🅿️ pause parks clear of the print · 🔥 resume heats one head at a time ·
+🚪 lid or door open pauses a heated print (Pro) · 🎛️ print options from Kobra
+Slicer · 🎨 tool mapping, backup spools and Spoolman.
+
+<img src="docs/helixscreen-print-status.webp" width="49%" alt="The touchscreen mid-print on the Creator 5 Pro: T2 mounted, layer 2 of 173"> <img src="docs/helixscreen-bed-mesh.webp" width="49%" alt="The touchscreen's bed-mesh screen showing a probed 10x10 mesh">
+
+> **Use at your own risk.** This firmware is unofficial. It is not made,
+> endorsed or supported by FlashForge, and installing it may void your
 > printer's warranty. It is provided "as is", without warranty of any kind.
 > To the extent the law allows, A to PC and the contributors accept no
 > responsibility or liability for any damage, injury, fire, failed print,
 > lost data, lost income or other loss that comes from installing, using or
 > removing it. You install and run it entirely at your own risk, and you are
-> responsible for your machine and for supervising it while it runs. See
-> [Status](#status) for what has actually been tried on hardware before you
-> flash anything.
+> responsible for your machine and for supervising it while it runs.
 
 ---
 
-## Status
+## What you get
 
-**It runs on real printers** — both a Creator 5 Pro and a Creator 5 have been
-flashed and exercised; the pictured hardware is the Pro:
+### Less waste, faster prints
 
-<img src="docs/helixscreen-print-status.webp" width="49%" alt="HelixScreen mid-print on the Creator 5 Pro: T2 mounted, layer 2 of 173"> <img src="docs/helixscreen-bed-mesh.webp" width="49%" alt="HelixScreen's bed-mesh screen showing a probed 10x10 mesh">
+- **No colour purge from the firmware.** Every colour has its own head, so the
+  firmware adds no purge of its own when it changes colour. Whether you print
+  with a prime tower or none is your choice, set in your slicer.
+- **Tool changes in about 7.5 seconds**, down from 9 to 10, from one head
+  stopping to the next head printing. Every change is timed and logged, so
+  you can see it for yourself.
+- **A faster start** (below): one home, one pick-up, no purge before the job.
+- **Skip a failed part, keep the rest.** If one object on the plate fails,
+  cancel just that one from the screen or the browser. The others carry on,
+  and tool changes keep working around the skipped part.
 
-A checked box happened on that machine; an empty one has not, yet.
+### A faster print start: watch the difference
 
-**For everyone:**
+Stand at the printer when a print starts and you will see it.
 
-- [x] **Install and migration from stock firmware** — the printer's own
-  updater does it; your unit's factory calibration imports itself on the
-  first boot
-- [x] **Printing** — gcode straight from the slicer, nothing edited
-- [ ] **Prime before a print** — Settings → Printing → Prime on the
-  touchscreen (or `SET_INITIAL_PURGE ENABLE=0|1`) turns the pre-print nozzle
-  prime+wipe on or off; `LENGTH=<mm>` sets how much it primes. Four heads
-  means no colour purge, ever — just a few mm to get the flow going. Creator 5 and Creator 5 Pro — see
-  [Filament and spools](docs/filament-and-spools.md)
-- [x] **Toolchanges** — a current Klipper with real toolchanger support, in
-  place of the 0.12-era tree FlashForge ships
-- [x] **Nozzle-offset calibration**
-- [x] **Mainsail** at `http://<printer-ip>/`, with a current Moonraker behind
-  it — anything that speaks the Klipper API works
-- [ ] **Fluidd** at `http://<printer-ip>:81/`, beside Mainsail and using the
-  same Moonraker and camera
-- [x] **Camera** — mjpg-streamer, already on the printer; the mod just
-  starts it
-- [x] **Wifi**
-- [x] **HelixScreen** on the printer's own screen
-- [x] **Chamber heater** — tested on the Creator 5 Pro; the regular Creator 5
-  correctly uses its heater-free chamber configuration
-- [x] **Creator 5 (non-Pro)** — package installed and exercised on hardware;
-  see the feature-specific validation notes in the [feature list](docs/features.md)
-- [x] **Updates over the network** — the printer checks the signed feed twice
-  a day and installs only when you say so (Settings → Updates, or
-  `UPDATE_FIRMWARE`). The bell on the touchscreen tells you when an update
-  is waiting, one tap opens the install, and a progress bar shows it working
-  — see [Updating](docs/upgrading.md)
-- [x] **Going back to stock** — tested with the matching stock packages; the
-  stock package restores everything it carries. Moonraker is not in it, so
-  the mod's build stays and keeps working — see [Support](docs/support.md)
+| | Before | Now |
+|---|---|---|
+| Heating | The bed heats. Each head only starts heating once it is on the carriage. | The bed heats while the first head warms up in its dock. |
+| Homing | Homes, then homes Z again once the bed is hot. | Homes once. |
+| Each head | Every head the print uses is picked up, heated, purged, wiped, cooled and parked again. | Nothing. Each head is heated when the print first needs it. |
+| First head | Picked up a second time, then the slicer's test line. | Picked up once, then the slicer's test line. |
 
-**For the tinkerer:**
+**Why:** the old start was FlashForge's own sequence, carried over. It picked
+the first head up twice and purged filament from every head straight into
+the bin. Now the bed is at temperature about two thirds of the way up, the
+first layer is just as good, and nothing is wasted before the print begins.
 
-- [x] **ssh as root** — a random password is chosen on the **first** install
-  and written to `anvil-password.txt` on your stick; updates keep it
-  (`make passwd` bakes in your own)
-- [ ] **Custom boot scripts** — ordered `*.sh` hooks under
-  `/usr/data/anvil-data/scripts`, preserved across updates and logged
+Want each head purged and wiped before every job anyway? Turn on
+**Settings → Printing → Prime** on the touchscreen, and set how much it purges
+with **Prime length**. It is off out of the box.
+
+### Looks after itself
+
+- **Pause, resume and cancel** from the touchscreen or the browser, at any
+  time.
+- **Runout and clog detection.** The print pauses at the head that ran out
+  and waits for you.
+- **Out of your way when it is done.** After a print, and whenever you press
+  Home, the head parks in the back left corner, where it is hard to knock,
+  instead of out the front. When you home by hand, the bed also drops right
+  down to 180 mm, so you can get the print off and clean the plate.
+- **The chamber light comes on when a print starts** and turns itself off
+  10 minutes after it ends, so the camera always sees a lit chamber.
+- **Fans that look after themselves.** The mainboard fan is always on at a
+  quiet 30% and speeds up when the board gets warm. The intake and filtered
+  exhaust fans only run to hold the chamber at your filament's chamber
+  temperature (35 °C if the file sets none), so they are silent the rest of
+  the time.
+
+### Control it your way
+
+- **The touchscreen**, running HelixScreen: an interface built for Klipper
+  and for a four-head printer.
+- **Your web browser.** Open the printer's address on any phone, tablet or
+  computer on your network to start prints, watch the camera and control
+  everything (Mainsail).
+- **A smooth live camera** in the browser, not a picture every few seconds.
+- **Remote watching and failure detection** with Obico, on obico.io or your
+  own server, linked from the touchscreen.
+- **Send prints straight from your slicer.** Anything that talks to Klipper
+  printers works: OrcaSlicer, Kobra Slicer and others.
+
+### Easy to keep up to date
+
+- **Updates over the network.** The printer checks for updates by itself. A
+  bell on the touchscreen tells you when one is waiting, one tap installs it
+  and a progress bar shows it working. Nothing installs unless you say so.
+- **Your calibration comes with you.** The factory calibration your printer
+  shipped with is carried over on the first boot, and your settings are kept
+  through every update.
+- **The way back is always open.** Flash FlashForge's own package and the
+  printer is back to stock.
+
+### Calibration on the touchscreen
+
+Everything the stock screen could calibrate is still there: tool offsets,
+bed mesh, pressure advance, input shaping and VFA (vertical fine artifacts).
+Plus a **motor noise test** that checks whether your motors make the
+FlashForge 198 Hz tone, in about two minutes.
+
+- **The three steps on the touchscreen after an install.** At the first
+  power-on after a USB install, the touchscreen asks before HelixScreen
+  starts: quiet motor firmware (Run or Skip, with what it does and the risks),
+  the motor check after it, then calibrate all, plate off first and back on
+  second, each calibration with its own title and progress bar, ending in
+  Save all or Discard. Cancel saves nothing and it asks again at the next
+  power-on, for the first three power-ons. See
+  [Installing](docs/installing.md#the-three-steps-on-the-touchscreen).
+- **Calibrate everything, one button.** **AC_CALIBRATE_ALL**, third in
+  Mainsail's macro list after the two motor firmware steps (AA and AB, see
+  Quieter motors below), runs every calibration the printer has.
+  **Plate off first, then back on:** it asks you to take the build plate
+  off and waits for **Continue** before anything moves, runs the plate-off
+  steps, asks for the plate back on, runs the rest, then shows old against new
+  values with **Save all** and **Discard**. It takes about **1 hour 35
+  minutes** in all (measured on our printer). Pressure advance is written into
+  your own `printer.cfg` for you. See
+  [Calibration order](docs/calibration-order.md).
+
+Tried on a printer: all three touchscreen steps ran end to end, every
+calibration included, and Save all kept every result except pressure
+advance, which a bug of ours dropped; that is fixed in this release. The same calibrations
+started from Mainsail with AC_CALIBRATE_ALL have not yet been run through
+from start to finish.
+
+### Quieter motors
+
+Strata's board firmware is FlashForge's own, with one
+fix of ours on the mainboard that removes the 198 Hz motor hum. The other
+three boards are FlashForge's, unchanged. It comes with Strata but nothing is
+flashed until you turn it on:
+
+1. Run `AA_UPDATE_MOTOR_FIRMWARE` (top of Mainsail's macro list).
+2. Switch the printer off and on. It flashes the boards at power-on with
+   FlashForge's own tools, then checks every board and that it can talk to
+   them all.
+3. Run `AB_CHECK_MOTOR_FIRMWARE`: it homes and makes a few test moves, and
+   the install is finished.
+
+`BOARD_FIRMWARE_STATUS` shows how it went. `BOARD_FIRMWARE_ROLLBACK` puts
+FlashForge's firmware back whenever you want it.
+
+It is built to fail safe: if any check does not pass it puts FlashForge's own
+firmware back by itself, a power cut partway through a flash picks up where it
+left off, and FlashForge's stock firmware for every Creator 5 and 5 Pro
+release is built into Strata, so stock always goes back without a USB stick
+(a damaged copy is repaired from a good one). If stock still cannot go back
+after a few tries, the printer stops and the touchscreen tells you which
+board failed and what to do next. Nothing is ever flashed unless you ask.
+
+Tried on a printer: the hum fix has been printed on, and the install
+through these steps flashed all four boards and passed every check.
+[Full details](docs/notes/54-board-firmware.md).
+
+### For tinkerers
+
+- **Full Klipper**, a current version with proper toolchanger support. Every
+  part of a print, from start to finish, is a readable macro you can change.
+- **SSH as root**, with a password chosen on your first install and saved to
+  your USB stick.
+- **Your own startup scripts**, kept across updates.
+
+### Previews: not yet tried on a printer
+
+These are built and tested on the bench but have not run on a real printer
+yet:
+
+- **A rescue stick.** A USB stick that can save the printer's logs, put
+  FlashForge's screen back or reinstall Strata, even when Strata will not
+  start. See [The rescue stick](docs/rescue-stick.md).
+- **Pause parks safely.** The head lifts clear of the print and moves out of
+  the way, and resume heats one head at a time, so the power supply never
+  runs all four heaters flat out at once.
+- **Open the lid or the door and a heated print pauses** (Creator 5 Pro).
+- **Print options from Kobra Slicer.** Its send-to-printer box offers
+  Leveling before print, Time-lapse and which head prints each colour, for
+  that one print.
+- **Tool mapping, backup spools and Spoolman.** Print any slicer colour on
+  any head, let a backup head take over when a spool runs out, and track
+  spools. See [Filament and spools](docs/filament-and-spools.md).
+
+Every change is listed in [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
-## What you give up
+## Is it for you?
 
-FlashForge's application is one binary, and replacing it takes everything
-that lived inside it: **the network API on `:8898`**, and with it FlashPrint,
-Orca's FlashForge profile and the mobile app. Moonraker's API takes over.
-Flashing the stock package brings them back.
+Strata replaces FlashForge's own software on the printer, so a few things go
+with it:
 
-If your prints already come out the way you want and you like the printer's
-own screen, this mod is not for you. It trades FlashForge's polish for
-Klipper's reach, and it expects you to be comfortable with a Klipper config
-and an ssh session when something breaks —
-[Is this for you](docs/is-this-for-you.md) is the honest version of that
-question.
+- FlashForge's apps (FlashPrint, FlashForge Studio, the mobile app and the
+  cloud) no longer connect. You use the touchscreen, your browser or your
+  slicer instead.
+- Power-loss recovery and FlashForge's timelapse are not included.
+- FlashForge firmware updates no longer apply. You get Strata's updates
+  instead.
+
+[Is this for you](docs/is-this-for-you.md) has the full, honest list.
 
 ---
 
 ## Get it
 
-**Creator 5 and Creator 5 Pro are not interchangeable.** The printer refuses
-a package built for the other model — the most common reason a flash "does
-nothing". Yours is in Settings → About.
+**Pick the file for your model.** The two are not interchangeable, and the
+printer refuses the wrong one. Your model is in Settings → About.
 
 | Your printer | The file on the [Releases page](https://github.com/A-to-PC/strata-firmware/releases) |
 |---|---|
 | Creator 5 | `Creator5-strata-A-to-PC-<version>-<date>.tgz` |
 | Creator 5 Pro | `Creator5Pro-strata-A-to-PC-<version>-<date>.tgz` |
 
-Download the stock FlashForge package for your model before you begin. It is
-the undo button: flashing it back puts the printer as it was.
+Before you start, also download FlashForge's own package for your model. It
+is your undo button.
 
-Every change is written down in [CHANGELOG.md](CHANGELOG.md) — both the
-packaged releases and the smaller fixes that reach installed printers over the
-air between them.
-
----
-
-## Start here
-
-| | |
+| Next | |
 |---|---|
-| [Is this for you](docs/is-this-for-you.md) | Who should flash this, who should stay on stock, and what it asks of you |
-| [Installing](docs/installing.md) | The flash, the first boot, your root password |
-| [Your first print](docs/first-print.md) | The go/no-go checks, calibration, and the two verification files |
-| [Support](docs/support.md) | The logs, and the way back to stock |
+| [Installing](docs/installing.md) | Copy to a USB stick, plug in, power on |
+| [Your first print](docs/first-print.md) | The quick checks before your first job |
+| [Support](docs/support.md) | Getting help, and the way back to stock |
 
-The full manual is in [docs/](docs/). If you want the
-insides — one file, `firmwareExe`, with the stock boot scripts, updater and
-recovery path left untouched — [How it works](docs/how-it-works.md) is under
-*For contributors*.
-
-For the complete beta inventory and validation boundaries, see the
-[feature list](docs/features.md).
+The full manual is in [docs/](docs/). How it all works inside is in
+[How it works](docs/how-it-works.md).
 
 ---
 
@@ -142,9 +294,11 @@ into its own.
 
 Built on the work of others: [ghzserg/FF](https://github.com/ghzserg/FF)
 publishes the stock packages and factory image everything here starts from;
-[Mainsail](https://github.com/mainsail-crew/mainsail),
-[Moonraker](https://github.com/Arksine/moonraker) and
-[HelixScreen](https://github.com/Klipper4FlashForge/helixscreen) are shipped as
-released; the toolchanger status API follows
+[Mainsail](https://github.com/mainsail-crew/mainsail) and
+[Moonraker](https://github.com/Arksine/moonraker) are shipped as released;
+Klipper and [HelixScreen](https://github.com/Klipper4FlashForge/helixscreen)
+are built from our own copies of the Klipper4FlashForge team's versions
+([A-to-PC/klipper](https://github.com/A-to-PC/klipper),
+[A-to-PC/helixscreen](https://github.com/A-to-PC/helixscreen)); the toolchanger status API follows
 [viesturz/klipper-toolchanger](https://github.com/viesturz/klipper-toolchanger)
-so tool-aware UIs work unchanged.
+so tool-aware screens work unchanged.

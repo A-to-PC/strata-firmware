@@ -1,0 +1,28 @@
+#!/bin/sh
+# strata-board-fw -- strata-board-fw.py on Strata's own Python, every run
+# appended to /usr/data/logs/strata-board-fw.log.
+#
+# --detach returns at once and lets the run finish in the background. The
+# touchscreen's macros need it for anything that sends G-code back through
+# Moonraker (verify --motion: the moves, and the dialog if a check fails):
+# RUN_SHELL_COMMAND holds Klipper's G-code queue until its command returns,
+# so G-code sent from inside it would wait for itself.
+MODDIR=/usr/data/anvil
+[ -f "$MODDIR/anvil-env.sh" ] && . "$MODDIR/anvil-env.sh"
+LOG=/usr/data/logs/strata-board-fw.log
+PY=${FF_PYTHON:-python3}
+mkdir -p /usr/data/logs
+
+if [ "$1" = "--detach" ]; then
+    shift
+    echo "== $(date) strata-board-fw $* (detached)" >>"$LOG"
+    nohup "$PY" "$MODDIR/bin/strata-board-fw.py" "$@" >>"$LOG" 2>&1 </dev/null &
+    echo "strata-board-fw $*: started. BOARD_FIRMWARE_STATUS shows the result."
+    exit 0
+fi
+
+echo "== $(date) strata-board-fw $*" >>"$LOG"
+out=$("$PY" "$MODDIR/bin/strata-board-fw.py" "$@" 2>&1)
+rc=$?
+[ -n "$out" ] && printf '%s\n' "$out" | tee -a "$LOG"
+exit $rc

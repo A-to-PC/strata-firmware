@@ -106,7 +106,7 @@ RUNBLDTTY = $(subst --rm -i,--rm -it,$(RUN))
         printer-image printer-image-push \
         boot-screen boot-screen-sim \
         qa qa-static qa-replica \
-        release clean distclean
+        release rescue clean distclean
 
 help:
 	@echo 'creator5-custom-firmware -- everything runs in Docker'
@@ -115,6 +115,9 @@ help:
 	@echo '  make build        the firmware  Klipper fork, toolchanger, Mainsail,'
 	@echo '                                  ssh and HelixScreen'
 	@echo '  make release      build BOTH models into dist/'
+	@echo '  make rescue       the rescue stick zip into work/out/ (logs, stock'
+	@echo '                    screen back; WITH_STRATA=1 also carries Strata,'
+	@echo '                    after ./bin/pack.sh --plain)'
 	@echo '  make packages     .apk packages + feed index into work/packages/'
 	@echo '                    (make build INSTALLS these to make the payload,'
 	@echo '                     so run this first; needs no stock package.'
@@ -248,6 +251,13 @@ release: image config.env
 	 done
 	@echo; echo "dist/:"; ls -lh dist | awk 'NR>1{print "   "$$9"  "$$5}'
 	@echo; echo "Each file installs ONLY on the model in its name."
+
+# The rescue stick (installer/rescue.sh): a zip for the root of a FAT32 stick
+# that saves the printer's logs and can put FlashForge's screen back or
+# reinstall Strata, through the plain runFirmwareExe.sh door app_startup.sh
+# opens on every boot. Model-independent, so one zip serves both.
+rescue: image config.env
+	@$(RUN) ./bin/rescue-stick.sh $(if $(WITH_STRATA),--with-strata,)
 
 # ===========================================================================
 #  TEST LANE -- never ships. Reads test.env for the replica settings; the only

@@ -354,7 +354,7 @@ class FFToolOffset:
             return
         gcmd.respond_info("%s: homing first (homed: '%s')"
                           % (self.name, homed))
-        self._run('G28')
+        self._run('G28 NOPARK=1')
         self._wait_moves()
         homed = self._homed_axes()
         if not all(axis in homed for axis in 'xyz'):

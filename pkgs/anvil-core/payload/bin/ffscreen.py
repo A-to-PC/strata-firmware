@@ -99,6 +99,10 @@ FONT = {
     '%': (0x23, 0x13, 0x08, 0x64, 0x62),
     '#': (0x14, 0x7F, 0x14, 0x7F, 0x14),
     '*': (0x14, 0x08, 0x3E, 0x08, 0x14),
+    # The first-start screens show Klipper section names: [extruder] etc.
+    '[': (0x00, 0x7F, 0x41, 0x41, 0x00),
+    ']': (0x00, 0x41, 0x41, 0x7F, 0x00),
+    '"': (0x00, 0x07, 0x00, 0x07, 0x00),
 }
 
 GLYPH_W = 5
@@ -113,6 +117,19 @@ FAULT = (0xE2, 0x6D, 0x5A)
 NOTE = (0xE0, 0xA0, 0x40)
 BAR_BG = (0x23, 0x2A, 0x33)
 BAR_FG = (0x3D, 0xA5, 0xF4)
+# Buttons on the first-start screens (strata-first-start.py): the style names
+# are Klipper's prompt styles, so a screen and a Mainsail dialog read alike.
+BUTTON = {
+    'primary': ((0x3D, 0xA5, 0xF4), (0xFF, 0xFF, 0xFF)),
+    'secondary': ((0x3A, 0x44, 0x50), (0xFF, 0xFF, 0xFF)),
+    'error': ((0xC0, 0x4A, 0x3A), (0xFF, 0xFF, 0xFF)),
+}
+BODY = (0xDC, 0xE3, 0xEA)
+DIALOG_MARGIN = 40
+BODY_SCALE = 2
+BODY_PITCH = GLYPH_H * BODY_SCALE + 6     # one body line, with its gap
+BUTTON_H = 64
+BUTTON_GAP = 24
 
 # The logo file: this magic, then width and height as little-endian 16-bit
 # numbers, then width*height pixels of B,G,R,0xFF, row by row from the top.
@@ -434,6 +451,110 @@ class Screen:
             # A panel that stops accepting writes must not take the migration
             # down with it. Stop trying and stay quiet.
             self.ok = False
+
+    # -- dialogs (first start) ---------------------------------------------
+    #
+    # A frame with a title, a status line, lines of text, an optional bar and
+    # a row of buttons. It only DRAWS: strata-first-start.py reads the taps
+    # and decides which button they hit from the rectangles returned here.
+
+    def _body_top(self):
+        title_scale = max(2, self.width // 180)
+        return (DIALOG_MARGIN + GLYPH_H * title_scale
+                + 2 * GLYPH_H * BODY_SCALE + BODY_PITCH)
+
+    def body_room(self, progress=False, buttons=True):
+        """How many body lines fit between the status line and the bar or
+        buttons. The caller pages a longer text with that."""
+        if not self.height:
+            return 0
+        bottom = self.height - DIALOG_MARGIN
+        if buttons:
+            bottom -= BUTTON_H + BUTTON_GAP
+        if progress:
+            bottom -= 3 * BODY_PITCH
+        return max(1, (bottom - self._body_top()) // BODY_PITCH)
+
+    def wrap_body(self, lines):
+        """Each line broken on spaces to the panel width, at the body size."""
+        out = []
+        for line in lines:
+            if not line.strip():
+                out.append('')
+                continue
+            out.extend(self._wrap(line, BODY_SCALE, max_lines=99,
+                                  margin=DIALOG_MARGIN))
+        return out
+
+    def button_rects(self, count):
+        """Landscape rectangles (x, y, w, h) for `count` buttons in a row."""
+        if count <= 0 or not self.width:
+            return []
+        room = self.width - 2 * DIALOG_MARGIN
+        width = min(240, (room - (count - 1) * BUTTON_GAP) // count)
+        total = count * width + (count - 1) * BUTTON_GAP
+        x = (self.width - total) // 2
+        y = self.height - DIALOG_MARGIN - BUTTON_H
+        return [(x + i * (width + BUTTON_GAP), y, width, BUTTON_H)
+                for i in range(count)]
+
+    def dialog(self, title, status='', lines=(), buttons=(), progress=None,
+               note=''):
+        """Paint a dialog frame. buttons is a list of (label, style); returns
+        their rectangles, in the same order, in landscape coordinates (the
+        touch panel's own coordinates). Lines past body_room() are not drawn."""
+        rects = self.button_rects(len(buttons))
+        if not self.ok:
+            return rects
+        frame = ('dialog', title, status, tuple(lines), tuple(buttons), note,
+                 None if progress is None else round(progress, 2))
+        if frame == self._last:
+            return rects
+        try:
+            buf = self._blank()
+            title_scale = self._fit(title, max(2, self.width // 180),
+                                    margin=DIALOG_MARGIN)
+            y = DIALOG_MARGIN
+            self._center(buf, title, y, title_scale, TITLE)
+            y += GLYPH_H * title_scale + GLYPH_H * BODY_SCALE
+            if status:
+                self._center(buf, status, y, BODY_SCALE, STATUS)
+            y = self._body_top()
+            room = self.body_room(progress is not None, bool(buttons))
+            for line in list(lines)[:room]:
+                self._text(buf, DIALOG_MARGIN, y, line, BODY_SCALE, BODY)
+                y += BODY_PITCH
+            bottom = self.height - DIALOG_MARGIN
+            if buttons:
+                bottom -= BUTTON_H + BUTTON_GAP
+            if progress is not None:
+                fraction = min(1.0, max(0.0, progress))
+                bar_w = self.width - 2 * DIALOG_MARGIN
+                bar_h = max(8, self.height // 40)
+                bar_y = bottom - 2 * BODY_PITCH
+                self._rect(buf, DIALOG_MARGIN, bar_y, bar_w, bar_h, BAR_BG)
+                self._rect(buf, DIALOG_MARGIN, bar_y, int(bar_w * fraction),
+                           bar_h, BAR_FG)
+                self._text(buf, DIALOG_MARGIN, bar_y + bar_h + 6,
+                           '%d%%' % int(round(100 * fraction)), BODY_SCALE,
+                           STATUS)
+            if note:
+                self._center(buf, note, bottom - BODY_PITCH + 4, BODY_SCALE,
+                             NOTE)
+            for (label, style), (bx, by, bw, bh) in zip(buttons, rects):
+                face, ink = BUTTON.get(style, BUTTON['secondary'])
+                self._rect(buf, bx, by, bw, bh, face)
+                scale = 3
+                while scale > 1 and self._width_of(label, scale) > bw - 16:
+                    scale -= 1
+                self._text(buf, bx + (bw - self._width_of(label, scale)) // 2,
+                           by + (bh - GLYPH_H * scale) // 2, label, scale, ink)
+            with open(self.device, 'wb') as fh:
+                fh.write(buf)
+            self._last = frame
+        except Exception:
+            self.ok = False
+        return rects
 
     def clear(self):
         """Leave the panel black, so whatever starts next owns a clean one."""

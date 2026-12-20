@@ -25,6 +25,11 @@ _src="$PKG_WORK/src/moonraker-${MOONRAKER_VERSION#v}/moonraker"
     "moonraker: no moonraker/moonraker.py in $(basename "$MOONRAKER_TGZ")"
 
 pkg_stage "$_src" "moonraker"
+# THE VERSION FILE MOONRAKER FALLS BACK TO. A release tarball is not a git
+# checkout, so utils.get_software_info() reads moonraker/.version beside the
+# package -- and without one it reports "?", which Mainsail shows as-is and
+# HelixScreen as "Unknown". (PKG_EXCLUDE strips only the root .version stamp.)
+echo "$MOONRAKER_VERSION" > "$PKG_WORK/stage$MODDIR/moonraker/.version"
 rm -rf "$PKG_WORK/stage$MODDIR/moonraker/tests"
 
 # moonraker.conf is Moonraker's config -- its socket, its trusted clients and

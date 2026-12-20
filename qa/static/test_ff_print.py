@@ -116,7 +116,42 @@ def test_tower_scan_stops_at_the_limit(tmp_path):
     assert "prime_tower_depth" not in metadata
 
 
-def _make_3mf(path, plate_gcode="M140 S60\nM104 S210\nT0\n;HEIGHT:0.2\nG1 X1\n",
+def test_tallest_point_and_print_order_are_read(tmp_path):
+    module = _load_module()
+    by_layer = tmp_path / "by-layer.gcode"
+    by_layer.write_text("; HEADER_BLOCK_START\n; max_z_height: 34.02\n"
+                        "; HEADER_BLOCK_END\nT0\nG1 X1\n"
+                        "; print_sequence = by layer\n"
+                        "; enable_prime_tower = 0\n", encoding="utf-8")
+    by_object = tmp_path / "by-object.gcode"
+    by_object.write_text("; max_z_height: 48.2\nT0\nG1 X1\n"
+                         "; print_sequence = by object\n"
+                         "; enable_prime_tower = 1\n", encoding="utf-8")
+
+    layer = module._parse_metadata(str(by_layer))
+    obj = module._parse_metadata(str(by_object))
+
+    assert layer["max_z"] == pytest.approx(34.02)
+    assert layer["by_object"] is False
+    assert obj["max_z"] == pytest.approx(48.2)
+    assert obj["by_object"] is True
+    assert layer["prime_tower"] is False
+    assert obj["prime_tower"] is True
+
+
+def test_file_without_print_order_leaves_it_unknown(tmp_path):
+    module = _load_module()
+    gcode = tmp_path / "plain.gcode"
+    gcode.write_text("T0\nG1 X1\n", encoding="utf-8")
+
+    metadata = module._parse_metadata(str(gcode))
+
+    assert "max_z" not in metadata
+    assert "by_object" not in metadata
+    assert "prime_tower" not in metadata
+
+
+def _make_3mf(path,plate_gcode="M140 S60\nM104 S210\nT0\n;HEIGHT:0.2\nG1 X1\n",
               extra_plates=None, include_gcode=True):
     """Build a minimal OrcaSlicer-style .3mf (a ZIP with the plate g-code
     under Metadata/)."""

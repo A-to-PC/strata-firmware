@@ -30,9 +30,14 @@ The mod meets the stock printer in exactly **two files**, and owns both:
 Because everything funnels through those two, `app_startup.sh`, `rcS` and the
 whole init chain stay **completely stock and unpatched**.
 
-A release ships **no FlashForge component at all** — just the installer and the
+A release ships **no FlashForge component** (no kernel, control or library
+package for FlashForge's installer to run) — just the installer and the
 payload — so nothing it does touches `/usr/prog/PROGRAM/software` except the
-one symlink. Two things follow, and both are why it is worth doing:
+one symlink. The payload does carry FlashForge's stock board firmware files,
+inside the board firmware package, as the copy its flasher falls back on when
+the boards need stock back ([board firmware](notes/54-board-firmware.md));
+nothing flashes them otherwise. Two things follow, and both are why it is
+worth doing:
 
 * `app_startup.sh`'s watchdog greps `ps` for `firmwareExe` five seconds after
   launch. The wrapper *is* `firmwareExe` and stays in the foreground, so the

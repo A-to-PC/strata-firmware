@@ -123,6 +123,37 @@ the one moment where an interrupted boot can cost you the factory numbers.
 
 ---
 
+## The three steps on the touchscreen
+
+After a USB install, the touchscreen walks you through the three "start
+here" steps before HelixScreen appears. Tap the buttons on the screen.
+
+1. **Quiet motor firmware: Run or Skip.** The screen says what it does and
+   the risks. **Run** queues it and asks you to switch the printer off and
+   on; the boards are flashed while it starts, so do not switch it off
+   during that. **Skip** keeps the board firmware you have and skips step 2.
+2. **Check the motor firmware** (only after Run). On the power-on after the
+   flash: make sure the bed is clear and press **Confirm**. The printer
+   homes, moves X and Y and runs a short motor test, with a progress bar.
+3. **Calibrate all.** Load filament in every head first, then press
+   **Continue**.
+   **The build plate comes off first and goes back on second.** The screen
+   asks you to take the plate off and press **Confirm**; nothing moves until
+   you do. Each calibration then shows its own title and progress bar. When
+   the plate-off ones are done, it asks you to put the plate back on and
+   press **Confirm** for the rest. At the end it shows each old value next
+   to the new one: **Save all** keeps the new values, **Discard** keeps what
+   you had. It takes about 1 hour 35 minutes in all (measured on our
+   printer, from the plate-off Confirm to Save all).
+
+**Cancel** at any point saves nothing, and the steps come back at the next
+power-on, for the first three power-ons after the install. The power-on that
+only flashes the boards after Run does not count as one of the three. After
+that the screen starts as normal, and the same three steps are always in
+Mainsail as AA, AB and AC (see [Calibration order](calibration-order.md)).
+
+---
+
 ## Your root password
 
 The first install picks a random root password for your printer and writes it

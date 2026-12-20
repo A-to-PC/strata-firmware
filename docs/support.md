@@ -6,6 +6,10 @@ happened, and flashing the stock package undoes everything.
 There are people to ask on [the Discord](https://discord.gg/ggJyfgVA4v).
 Bring the logs.
 
+From the v2 release, the [rescue stick](rescue-stick.md) saves the logs onto
+a USB stick even when the printer will not start, and can put FlashForge's
+screen back or reinstall Strata.
+
 ---
 
 ## The undo button

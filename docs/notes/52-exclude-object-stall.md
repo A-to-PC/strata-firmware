@@ -1,7 +1,9 @@
 # Cancelling an object stalls the host into "Timer too close"
 
-**Status: diagnosed, not fixed.** The measurements below are from a Creator 5 Pro
-running the current mod; the fix at the end is written but unwritten to code.
+**Status: fixed in code for v2, not yet confirmed on the printer.** The
+measurements below are from a Creator 5 Pro running the mod before the fix.
+`ExcludeObject._yield_while_skipping` now does what *The fix* below describes,
+and `qa/static/test_exclude_object.py` holds the regression tests.
 
 Cancelling an object mid-print — `EXCLUDE_OBJECT NAME=…`, what Mainsail's and
 HelixScreen's "cancel this object" buttons send — makes Klipper read the rest of the

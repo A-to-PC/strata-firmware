@@ -1,0 +1,13 @@
+# STRATA RESCUE STICK
+#
+# Change the word on the last line to choose what the stick does, save this
+# file, put the stick in the printer and switch the printer on.
+#
+#   logs     Save the printer's logs onto this stick. Changes nothing.
+#   stock    Save the logs, then put FlashForge's own screen back.
+#   strata   Save the logs, then reinstall Strata (needs the strata folder).
+#
+# The logs land in the strata-rescue folder on this stick, and RESULT.txt in
+# there says what happened. After stock or strata the printer restarts by
+# itself, and this file is set back to logs.
+logs

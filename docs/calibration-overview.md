@@ -18,6 +18,8 @@ So on a normal first boot the machine comes up knowing its own geometry, and
 One of them runs without you: a [bed mesh](bed-mesh.md) is loaded at the
 start of every print, from the map FlashForge probed at the factory.
 
-The pages in this section are the calibrations you run yourself. What each
+The pages in this section are the calibrations you run yourself. When you
+need to run all of them, after a motor firmware flash for example, the order
+and the slicer side are on [Calibration order](calibration-order.md). What each
 one actually measures, and how those numbers reach a first layer, is
 [How calibration works](how-calibration-works.md).

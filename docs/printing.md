@@ -44,7 +44,9 @@ the file uses with its clean temperature (Orca: `is_extruder_used[n]`; a bare
 `TOOLS=0,2` also works and falls back to `NOZZLE=`) — presence gate and
 pre-print
 nozzle clean; without explicit temperatures each tool is cleaned at the
-temperature AFC records for its head, else `NOZZLE=`; `CLEAN=0` skips the clean (default on: each used tool is grabbed,
+temperature AFC records for its head, else `NOZZLE=`; `CLEAN=1` / `CLEAN=0` runs or skips the clean for this file, otherwise the Prime
+switch decides (`SET_INITIAL_PURGE`, shipped off, since the slicer's prime line primes the
+first head; with it on, each used tool is grabbed,
 heated, purged 50 mm at the chute with the part fan on, wiped at the
 station, cooled by 100 °C and docked while the bed heats — the app's
 `clearNozzlePrint`); `LEVEL=1` probes a fresh mesh (recommended for the
@@ -66,6 +68,10 @@ cooperate.
   docks), runs `TOOLCHANGE_PARK`, then homes as asked; `G28 X`/`G28 Y`
   alone are untouched. If the dock sensors can't say whether a head is on,
   Z homing is refused.
+* **`G28` ends parked at the back left.** A full home, a Z home, or an X/Y
+  home with no head on finishes with the head at X0 Y256 — where a finished
+  print parks — and, outside a print, the bed dropped to Z180 for cleaning.
+  The firmware's own sequences pass `G28 NOPARK=1` and stay where they are.
 * **Prints refuse to start while uncalibrated.** `START_PRINT` runs
   `_FF_PREFLIGHT` first, and `[ff_print]` runs it again through
   `FF_BEFORE_PRINT_START` before the file is even loaded:

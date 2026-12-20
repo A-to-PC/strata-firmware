@@ -48,6 +48,13 @@ pkg_build "$_top"
 # v20260824-nova-kakhovka and killed klippy at connect with a cffi arg-count
 # error. See docs/notes/20-klipper-fork.md.
 pkg_stage "$PKG_WORK/src/$_top/klippy" "klipper/klippy"
+# THE VERSION FILE KLIPPY FALLS BACK TO. A GitHub tarball is not a git
+# checkout, so util.get_git_version() fails and klippy reads klippy/.version --
+# and without one it reports "?", which Mainsail shows as-is and HelixScreen as
+# "Unknown". Same base and pin as PKG_VERSION, in git-describe spelling.
+# (PKG_EXCLUDE strips only the root .version stamp, not this one.)
+echo "v0.13.0-g$(printf '%.8s' "$KLIPPER_VERSION")" \
+    > "$PKG_WORK/stage$MODDIR/klipper/klippy/.version"
 
 # Moonraker registers these beside klippy as config_examples and docs when
 # Klipper connects. Ship the matching examples and documentation so both
@@ -80,24 +87,12 @@ done
 # the config shipped and the module did not.
 pkg_stage "$PKG_DIR/payload/klipper/klippy/extras/gcode_shell_command.py" \
           "klipper/klippy/extras/gcode_shell_command.py"
-# Upstream keeps exclude-object's spatial offsets per extruder but shares the
-# retraction maxima and pending adjustment between them. A tool change after
-# cancelling an object can therefore attach the old tool's E history to the
-# new tool's travel. This complete extra overlays the pinned fork's copy just
-# like the ff_ extras above; qa/static/test_exclude_object.py holds the
-# multi-extruder regression.
-pkg_stage "$PKG_DIR/payload/klipper/klippy/extras/exclude_object.py" \
-          "klipper/klippy/extras/exclude_object.py"
-# The fork gave RunoutHelper.note_filament_present two extra position
-# parameters for its motion sensor. AFC (anvil-afc) wraps that method on the
-# sensors it creates and chooses how to call it from its parameter list; the
-# fork's four-parameter shape makes it choose wrong. These two overlays keep
-# upstream's two-parameter shape and record the positions through
-# note_runout_position instead, so the status fields are unchanged.
-for _e in filament_switch_sensor.py filament_motion_sensor.py; do
-    pkg_stage "$PKG_DIR/payload/klipper/klippy/extras/$_e" \
-              "klipper/klippy/extras/$_e"
-done
+# FIXES TO KLIPPER'S OWN FILES ARE NOT OVERLAID HERE. They are commits on our
+# fork (github.com/A-to-PC/klipper, branch strata), which is the tarball this
+# recipe unpacks: klippy.py's level-board wake, exclude_object.py (skip stall,
+# machine moves never skipped) and the filament sensors' upstream
+# note_filament_present shape (AFC). Only files Klipper does not have -- our
+# add-ons -- are staged on top, below and above.
 
 # FLASHFORGE'S OWN chelper, at $MODDIR/prog/stock-chelper and never on klippy's
 # path. anvil-link-prog.sh puts it back over /usr/prog/klipper/klippy/chelper

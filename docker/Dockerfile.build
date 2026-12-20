@@ -40,6 +40,14 @@
 # IT IS NEEDED EARLIER THAN NUMPY, which is the part that surprises: meson-python
 # is self-hosting (backend-path = ['.']), so pkg_buildpython runs meson and
 # ninja just to install the backend itself.
+#
+# THE ARM BARE-METAL BINUTILS ARE FOR THE BOARD FIRMWARE (pkgs/board-firmware):
+# the mainboard is a GD32 (Cortex-M7), and tools/mainboard-patch assembles our
+# patch to FlashForge's mainboard firmware with them. Unlike gcc and ninja
+# above, what they emit DOES reach the printer, so the packages are pinned to
+# exact Debian versions: a bookworm update to any of them stops the image build
+# instead of quietly changing the boards' firmware. The recipe also checks its
+# output against the file proven on a printer.
 FROM debian:bookworm-slim
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -52,6 +60,10 @@ RUN echo 'Acquire::Retries "3";' > /etc/apt/apt.conf.d/80-retries \
       squashfs-tools qemu-user-static docker.io shellcheck \
       gcc g++ libc6-dev zlib1g-dev pkg-config perl \
       libssl-dev ninja-build \
+      gcc-arm-none-eabi=15:12.2.rel1-1 \
+      binutils-arm-none-eabi=2.40-2+18+b1 \
+      libnewlib-arm-none-eabi=3.3.0-1.3+deb12u1 \
+      libnewlib-dev=3.3.0-1.3+deb12u1 \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src

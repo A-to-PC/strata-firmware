@@ -50,8 +50,11 @@ idempotent and safe to re-run.
 There is no host-side check of the built file. `make qa-replica` has the
 printer perform its own install, and that is the gate.
 
-Packages carry **no FlashForge component at all** — the installer and the
-payload, and nothing that lands on the firmware partition. The stock installer
+Packages carry **no FlashForge component** — the installer and the payload,
+and nothing that lands on the firmware partition. (The board firmware package
+does carry FlashForge's stock board `.hex` files and flash tools, under
+`$MODDIR`, for its flasher to fall back on; see
+[notes/54](notes/54-board-firmware.md).) The stock installer
 skips any component that is absent, so `/usr/prog`, the kernel, the rootfs
 image and the MCU/board firmware are left untouched — MCU flashing is the
 riskiest thing in a package and there is no reason to run it for a userspace
@@ -287,8 +290,10 @@ STOCK_FILE_CREATOR5PRO="Creator5Pro-$STOCK_VERSION.tgz"
 STOCK_FILE_CREATOR5="Creator5-$STOCK_VERSION.tgz"
 ```
 
-Nothing out of it ships — a release carries no FlashForge component at all —
-but `unpack.sh` reads two things out of it: the `printer.base.cfg` ours is
+Building on it ships nothing out of it — a release carries no FlashForge
+component — but `unpack.sh` reads two things out of it (separately, the board
+firmware package takes FlashForge's stock board files out of the packages
+`STOCK_BOARD_SETS` names, which can be the same file): the `printer.base.cfg` ours is
 diffed against, and the stock root hash the installer compares a live shadow
 to. So the build lane needs one and the packaging lane does not, which is why
 it has its own flag rather than a `BUILD_*` one: `make packages` still runs on

@@ -168,9 +168,10 @@ setting, like the runout port.
 
 **Status: open, cause located.** The recorder (moonraker-timelapse) ships
 enabled in `layermacro` mode, which captures a frame only when the print's
-G-code calls `TIMELAPSE_TAKE_FRAME` at each layer — and no slicer profile
-emits it. Either the slicer's layer-change G-code gains that line, or the
-recorder is switched to time-based `hyperlapse` mode.
+G-code calls `TIMELAPSE_TAKE_FRAME` at each layer. Add that line to the end
+of your slicer's layer-change G-code (in Kobra Slicer: Printer settings →
+Machine G-code → Layer change G-code), or switch the recorder to time-based
+`hyperlapse` mode. A recording with the line added has not yet been made.
 
 ## USB stick is not reachable over the LAN
 

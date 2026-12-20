@@ -85,7 +85,7 @@ A file's `T0`..`T3` name slicer tools, not heads. AFC (`ff-afc.cfg`) owns
 `T<n>` and `M104`/`M109 T<n>` and resolves each through its map, one lane
 per head (`e0`..`e3`), which `SET_MAP` changes and `AFC.var.unit` remembers.
 `START_PRINT` translates the file's `TOOL=`/`TOOLS=` through the same map
-before the tool-presence gate, the calibration gate and the nozzle clean, so
+before the tool-presence gate, the calibration gate and the nozzle clean (when on), so
 those act on the heads that will print. Anything that must reach a *physical*
 head bypasses the map: `SELECT_TOOL T=<n>` to grab it, and
 `SET_HEATER_TEMPERATURE HEATER=<extruder>` for heat (`extruder`,
@@ -113,7 +113,7 @@ variable_prepare: 0
 ```
 
 Preparing twice misplaces nothing — the Z offset and `T<n>` are both
-idempotent — but it re-homes and re-purges every tool for no reason. A
+idempotent — but it re-homes (and with `CLEAN=1` re-purges every tool) for no reason. A
 profile that runs its own `G28` **needs** this off: our `G28` docks a mounted
 tool before homing Z, so it would dock the tool preparation just grabbed and
 print with an empty carriage.
@@ -130,10 +130,10 @@ START_PRINT TOOLS=0:220,2:240 BED=60 LEVEL=1 SOAK=300
 |---|---|
 | `TOOLS=0:220,2:240` | every tool the file uses, with its clean temperature. A bare `TOOLS=0,2` also works |
 | `BED=`, `NOZZLE=`, `LAYER=` | the print's bed, nozzle and first-layer height |
-| `CLEAN=0` | skip the pre-print prime and wipe |
+| `CLEAN=1` / `CLEAN=0` | run or skip the pre-print purge and wipe of every used head for this file. Without it, the touchscreen's Prime switch decides (`SET_INITIAL_PURGE`), which ships off: the first head warms in its dock and the slicer's own prime line primes it |
 | `LEVEL=1` | probe a fresh mesh instead of loading the saved one |
 | `SOAK=<seconds>` | dwell after the bed reaches target. The app waited 5 minutes; the default here is 0 |
-| `DEFER_MESH=1` | stop after the clean and the soak; the file's own `ADAPTIVE_MESH` does the rest (below) |
+| `DEFER_MESH=1` | stop after the bed heat and the soak; the file's own `ADAPTIVE_MESH` does the rest (below) |
 
 ### Mesh only where the print is
 

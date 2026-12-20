@@ -79,11 +79,13 @@ nav:
       - Watching prints with Obico: obico.md
       - Calibration:
           - Read first: calibration-overview.md
+          - Calibration order: calibration-order.md
           - XYZ tool calibration: calibration.md
           - Bed mesh: bed-mesh.md
           - Pressure advance: pressure-advance.md
           - VFA calibration: vfa-calibration.md
       - Support: support.md
+      - The rescue stick: rescue-stick.md
       - Known issues: known-issues.md
       - Versions: versions.md
 
@@ -124,6 +126,7 @@ nav:
           - Automatic pressure advance: notes/51-pa-calibration-recovered.md
           - Cancelling an object stalls the host: notes/52-exclude-object-stall.md
           - Filament slot metadata: notes/53-filament-slot-metadata.md
+          - Board firmware (v2): notes/54-board-firmware.md
           - Filament, calibration, persistent state: notes/60-background.md
           - Migrating to s6: notes/80-s6-migration.md
           - Packaging with apk: notes/85-packaging.md

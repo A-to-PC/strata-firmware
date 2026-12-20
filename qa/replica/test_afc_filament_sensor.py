@@ -18,9 +18,9 @@ one-argument handler. The switch sensor's own button callback still calls it
 with two, and the first edge on any gate sensor raised TypeError inside a
 button callback -- a klippy shutdown the moment filament moved.
 
-pkgs/klipper overlays filament_switch_sensor.py and filament_motion_sensor.py
-to keep upstream's two-parameter shape (the positions go through
-note_runout_position). This runs the real pieces against each other: the
+Our Klipper fork (github.com/A-to-PC/klipper, branch strata) commits
+filament_switch_sensor.py and filament_motion_sensor.py back to upstream's
+two-parameter shape (the positions go through note_runout_position). This runs the real pieces against each other: the
 installed RunoutHelper, AFC's installed DebounceButton, and the switch
 sensor's installed button callback, with only the reactor and printer
 stubbed. The negative control puts the fork's four-parameter shape back and

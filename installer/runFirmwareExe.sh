@@ -708,6 +708,14 @@ fi
 sync
 
 echo "mod installed `date 2>/dev/null`" > $MODDIR/VERSION
+
+# Arm the first-start wizard (bin/strata-first-start.py, run by the screen
+# service before HelixScreen): the three "start here" steps come up on the
+# touchscreen at the first power-ons after every USB install, at most 3.
+mkdir -p /usr/data/anvil-data
+echo '{"boots": 0, "stage": "motor"}' > /usr/data/anvil-data/first-start.json \
+    && echo "first-start wizard armed" \
+    || echo "!! could not arm the first-start wizard"
 echo "=== mod install done ==="
 sync
 

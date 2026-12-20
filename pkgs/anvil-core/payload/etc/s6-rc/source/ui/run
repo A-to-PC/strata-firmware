@@ -80,6 +80,19 @@ if [ ! -x $MODDIR/helixscreen/bin/helix-launcher.sh ] \
     exit 1
 fi
 
+# The first-start wizard (bin/strata-first-start.py): at the first power-ons
+# after a USB install it owns the panel for the three "start here" steps --
+# motor firmware, its check, calibrate all -- before HelixScreen starts. Every
+# other boot it finds no /usr/data/anvil-data/first-start.json and returns at
+# once. Klipper and Moonraker are already up: this service waits on ff-startup.
+# It never fails the screen: whatever it returns, HelixScreen starts after it.
+if [ -f /usr/data/anvil-data/first-start.json ] \
+   && [ -f $MODDIR/bin/strata-first-start.py ] && [ -x "$FF_PYTHON" ]; then
+    "$FF_PYTHON" $MODDIR/bin/strata-first-start.py \
+        >> /usr/data/logs/first-start.log 2>&1 \
+        || echo "ui: first-start returned $? -- starting the screen"
+fi
+
 # s6-supervise runs one copy of this service at a time, so anything answering
 # to these names is a leftover -- a UI started by hand over ssh -- and two
 # processes fighting over /dev/fb0 is a black screen with no explanation.

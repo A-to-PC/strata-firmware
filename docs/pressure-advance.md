@@ -41,14 +41,26 @@ ff_pa: T0 pressure_advance = 0.023300   (mean of 3 sweep winners: 0.0200, 0.0250
       pressure_advance: 0.023300
 ```
 
-**It only reports — it does not save or apply anything**, and printer.cfg
-is the wrong place for it anyway: pressure advance is a property of the
-*filament*, not the printer, so a PLA value baked into printer.cfg is wrong
-the moment you load PETG. Put the number in your slicer instead, as that
-filament's own **Pressure Advance** setting (OrcaSlicer, PrusaSlicer and
-SuperSlicer all have one, under the filament's Advanced settings) — it
-travels with the material profile and applies automatically on every print,
-correct nozzle and all.
+**It only reports — it does not save or apply anything.** To keep it, put
+each head's number in `printer.cfg`, under that head's own section,
+restating only this line. Put it after your other settings but above the
+block of `#*#` lines Klipper keeps at the very end:
+
+```ini
+[extruder]
+pressure_advance: 0.031667
+
+[extruder1]
+pressure_advance: 0.031667
+```
+
+`[extruder]` is T0, `[extruder1]` T1, `[extruder2]` T2, `[extruder3]` T3.
+Restart Klipper (`FIRMWARE_RESTART`) to load them.
+
+Then turn pressure advance **off** in the slicer (the filament's **Enable
+pressure advance** and **Adaptive pressure advance**). If it is on, the
+slicer sends its own value at every toolchange and replaces the one each
+head measured. Re-run this when you change filament type on a head.
 
 You can also try a number for one session without touching any profile:
 

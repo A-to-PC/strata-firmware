@@ -101,7 +101,8 @@ get_git() {
 }
 
 # The stock FlashForge package. Not a payload piece -- nothing out of it ships
-# (docs/how-it-works.md: a release carries no FlashForge component at all) --
+# (docs/how-it-works.md: a release carries no FlashForge component; the stock
+# board firmware that does ship comes from STOCK_BOARD_SETS, further down) --
 # but bin/unpack.sh reads the printer.base.cfg and the stock root hash out of
 # it, so the BUILD lane cannot start without one and the PACKAGING lane never
 # wants one. Hence its own flag rather than a BUILD_* gate: `make packages` and
@@ -147,16 +148,39 @@ if [ "$ALL" = 1 ] || [ "${BUILD_FLUIDD:-0}" = "1" ]; then
 fi
 
 if [ "$ALL" = 1 ] || [ "${BUILD_HELIX:-0}" = "1" ]; then
-    # Klipper4FlashForge is the org's current name; the old URL only worked
-    # through GitHub's rename redirect.
-    get "https://github.com/Klipper4FlashForge/helixscreen/releases/download/$HELIX_VERSION/$HELIX_FILE" \
+    # Our fork. The tarball is built from our HelixScreen source and published
+    # as a release there; a fork carries none of upstream's releases.
+    get "https://github.com/A-to-PC/helixscreen/releases/download/$HELIX_VERSION/$HELIX_FILE" \
         "$HELIX_TGZ" "$HELIX_SHA256"
 fi
 
 # One source, named once, because pkgs/klipper is a recipe. Re-pin
-# KLIPPER_VERSION and KLIPPER_SHA256 to build something else.
-get "https://github.com/Klipper4FlashForge/klipper/archive/$KLIPPER_VERSION.tar.gz" \
+# KLIPPER_VERSION and KLIPPER_SHA256 to build something else. Our fork
+# (branch strata): fixes to Klipper's own files are commits there.
+get "https://github.com/A-to-PC/klipper/archive/$KLIPPER_VERSION.tar.gz" \
     "$KLIPPER_TGZ" "$KLIPPER_SHA256"
+
+# pkgs/board-firmware only, and only with BUILD_BOARD_FW=1.
+if [ "$ALL" = 1 ] || [ "${BUILD_BOARD_FW:-0}" = "1" ]; then
+    # The stock packages FlashForge's board firmware is taken out of, one per
+    # distinct set (STOCK_BOARD_SETS). Always under vendor/ by their own pin:
+    # a STOCK_TGZ_* override names the package a release is BUILT on, which
+    # is a different question.
+    for _s in $STOCK_BOARD_SETS; do
+        _f=$(printf '%s' "$_s" | cut -d: -f2)
+        _where=$(printf '%s' "$_s" | cut -d: -f4)
+        # Creator5Pro-1.7.8-1.1.7.tgz / ...-1.9.4-1.2.6-20260702.tgz -> 1.7.8-1.1.7
+        _ver=$(printf '%s' "$_f" | sed -E 's/^Creator5(Pro)?-([0-9]+(\.[0-9]+)*-[0-9]+(\.[0-9]+)*)[-.].*/\2/')
+        case "$_f" in Creator5Pro-*) _ff=C5P; _p7=creator-5-pro ;; *) _ff=C5; _p7=creator-5 ;; esac
+        case "$_where" in
+            '')         _url="$STOCK_URL_BASE/$_f" ;;
+            flashforge) _url="$STOCK_URL_FLASHFORGE/${_ff}%E5%9B%BA%E4%BB%B6/$_f" ;;
+            parallel7)  _url="$STOCK_URL_PARALLEL7/$_p7/$_ver/$_f" ;;
+            *) echo "fetch-assets: unknown source '$_where' in STOCK_BOARD_SETS" >&2; exit 1 ;;
+        esac
+        get "$_url" "$ROOT/vendor/$_f" "$(printf '%s' "$_s" | cut -d: -f3)"
+    done
+fi
 
 # The Ingenic glibc toolchain -- ~203MB, shared by every recipe that compiles.
 # The condition comes from pkg_needs, the code that writes the recipe stamps,

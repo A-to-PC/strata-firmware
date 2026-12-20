@@ -4,6 +4,263 @@ All notable Strata Firmware (formerly No Purge Firmware) changes are recorded he
 feature can be implemented and replica-tested without yet being validated on
 both printer models or through every real-world workflow.
 
+## [2.0.0] - 2026-12-20
+
+The v2 USB release. Install it from a USB stick; it is not on the OTA feed.
+
+### Added
+
+- **Automatic chamber and mainboard fans.** The mainboard fan runs at 30% the
+  whole time the printer is on (25% once the board is down to 45 °C, back to
+  30% at 46 °C) and from 50 °C rises in even
+  steps to full at 100 °C with the mainboard chip's own temperature, which Klipper now reads (new `[temperature_sensor mainboard]`;
+  needs the Klipper fork's GD32H7 support). The intake fan and the filtered
+  exhaust only run to hold the chamber at the file's chamber temperature
+  (`M141`/`M191`), or 35 °C when the file sets none, and are off below it. On
+  the Creator 5 Pro the intake still runs with the chamber heater as before.
+  These four fans no longer follow the file's `M106 P2`/`P3` or the screen's
+  fan sliders; `FF_FANS` reports what they are doing and `FF_FANS ENABLE=0`
+  hands them back. In the slicer, turn off the auxiliary fan and air
+  filtration and delete `M106 P101 S0`, `M106 P2 S0` and `M106 P3 S0` from
+  the start G-code ([Calibration order](docs/calibration-order.md#lines-to-delete-from-the-machine-start-g-code)).
+  *(Running on a Creator 5 Pro since 19/12/2026. Over two four-colour prints
+  the mainboard fan (then on a 40% base) went to 45% as the board reached 54 °C, and the
+  chamber stayed under 32 °C, so the intake and exhaust stayed off.)*
+- **Print options from the slicer.** Kobra Slicer's send-to-printer box now
+  shows Leveling before print, Time-lapse and the head mapping for a Creator 5
+  on Strata, and sends them just before the print starts, for that print only:
+  `STRATA_JOB_OPTIONS LEVEL=0|1 TIMELAPSE=0|1` plus one AFC `SET_MAP` line per
+  colour. A `LEVEL=` in the file's own `START_PRINT` line still wins. When the
+  print ends, the leveling choice is cleared and the time-lapse switch goes
+  back to what it was. A reprint from the screen or Mainsail uses the printer's
+  own settings. *(The macro run on a printer from the console: the choices are
+  kept and cleared again as expected. Not yet used from the slicer or through a
+  whole print.)*
+- **Three "start here" steps at the top of the macro list, in order.**
+  `AA_UPDATE_MOTOR_FIRMWARE` queues Strata's motor firmware (flashed at the
+  next power-on). `AB_CHECK_MOTOR_FIRMWARE`, after that power-on, runs the
+  checks that move the printer and finishes the install. `AC_CALIBRATE_ALL` runs the whole calibration order (belt
+  check, motor tables and their fine pass, input shaper, nozzle offsets with
+  the plate off; heater PID, the hot bed mesh and pressure advance per head
+  with it on). Plate off first, then on: a dialog first asks for the build
+  plate to come off and waits for Continue (Cancel runs nothing), a second
+  asks for it back on. Then a table of old against new
+  values with Save all / Discard. Save all applies each head's pressure
+  advance and writes it into `printer.cfg` above the SAVE_CONFIG block
+  (`bin/strata-set-pa`), then runs SAVE_CONFIG; Discard restarts Klipper to
+  put back the saved values. A head with no filament is skipped. New page:
+  [Calibration order](docs/calibration-order.md), with the slicer's own tests
+  and the slicer settings to turn off (pressure advance, adaptive pressure
+  advance, firmware retraction). The whole order takes about 1 hour 35
+  minutes (measured on a printer). *(The same calibrations ran end to end on a
+  printer through the touchscreen's three steps, below. Save all there lost
+  the pressure advance: the shell command that writes it returned before the
+  write, so SAVE_CONFIG saved the old values back. Fixed: Save all now waits
+  for it (`RUN_SHELL_COMMAND ... WAIT=1`). The fix is tested statically and
+  ships in this release; AC_CALIBRATE_ALL started from Mainsail has not yet
+  been run from start to finish.)*
+- **The three steps on the touchscreen, at the first power-ons after a USB
+  install.** The installer arms `/usr/data/anvil-data/first-start.json`; the
+  screen service runs `bin/strata-first-start.py` before HelixScreen when it is
+  there. Step 1, quiet motor firmware: what it does and its risks, Run or
+  Skip. Run queues `strata-board-fw install` and asks for a power cycle; on
+  the power-on after the flash, step 2 asks for a clear bed (Confirm /
+  Cancel) and runs `strata-board-fw verify --motion` with a progress bar.
+  Skip skips step 2. Step 3, calibrate all: a description and Continue, then
+  plate off (Confirm / Cancel), each calibration with its own title and bar,
+  plate on (Confirm / Cancel), the rest, and old against new with Save all /
+  Discard. The calibrations are AC_CALIBRATE_ALL's own commands, sent one at a
+  time (the tests hold the two lists together); the table comes from
+  `_CAL_REPORT QUIET=1`, which writes the table without the Mainsail dialog.
+  Cancel saves nothing and the wizard comes back at the next power-on, for
+  the first 3 power-ons after the install (the flash-only power-on after Run
+  does not count); then the file is removed and every boot is normal. Drawn
+  with the boot screen's own code (`ffscreen.py`, new dialog with touch
+  buttons); taps read from the touch panel. Any error of its own is logged to
+  `/usr/data/logs/first-start.log` and HelixScreen starts. *(Run on a
+  printer, end to end: step 1 flashed the boards and its checks passed, step 2
+  passed, and step 3 ran all 18 calibrations, the plate dialogs, the table and
+  Save all, then HelixScreen started and the file was removed. Found there:
+  the touch panel reports its taps in the screen's portrait pixels, not the
+  800 x 480 it says, so step 2's buttons did nothing. Taps are now turned with
+  the screen's own rotation.)*
+- **A rescue stick.** A zip for an empty FAT32 USB stick that works even when
+  Strata will not start: one word in `rescue.txt` chooses between saving the
+  printer's logs onto the stick, putting FlashForge's own screen back, or
+  installing Strata again. The logs are always saved first, and the printer
+  restarts by itself after a repair. It refuses to change anything while a
+  FlashForge board update is waiting, or on a FlashForge version it does not
+  know (it knows 1.9.7, 2.0.0 and 2.0.2). See
+  [The rescue stick](docs/rescue-stick.md). Built with `make rescue`.
+  *(Tested on a fake printer and in the printer replica on the real 1.9.7
+  files; not yet run on a printer.)*
+- **A motor-noise test.** `MOTOR_TONE_TEST` runs steady X and Y moves at
+  chosen speeds, records the toolhead accelerometer and says whether the
+  motors make a fixed 198 Hz tone. About two minutes, no heat, no filament.
+  *(Run on a printer on FlashForge's own board firmware: the tone is real, at
+  198 Hz on 5 of 6 round speeds and on none of the in-between ones.)*
+- **Quieter motors: Strata's board firmware, optional.** FlashForge's own
+  board firmware from 2.0.2 for all four boards, with one fix of ours on the
+  mainboard: it no longer makes the 198 Hz hum. FlashForge's X/Y motor update
+  could read the step it was moving from half before and half after a step
+  landed, about a step ahead for one moment, 198 times a second. Installed
+  with Strata but flashed only when you ask: `AA_UPDATE_MOTOR_FIRMWARE` (or
+  `BOARD_FIRMWARE_INSTALL`) queues it, and the boards are flashed at the next power-on with FlashForge's own
+  tools, before anything wakes them. Once Klipper is up the printer checks
+  that every board reports the expected firmware and that Klipper connects.
+  If either fails, FlashForge's own firmware is queued and the screen asks
+  for a power cycle, which puts it back; a power cut mid-flash picks up where
+  it stopped. `AB_CHECK_MOTOR_FIRMWARE` (`BOARD_FIRMWARE_CHECK_MOTION`) runs the checks that move the
+  printer, `BOARD_FIRMWARE_STATUS` shows where it is up to and
+  `BOARD_FIRMWARE_ROLLBACK` queues stock for the next power-on. See
+  [Board firmware](docs/notes/54-board-firmware.md). *(The patched mainboard,
+  flashed by hand on a printer: the motor noise test says no 198 Hz tone (0
+  of 6 speeds, where FlashForge's measured 5 of 6), and a full print on it
+  was clean. Installed through Strata on a printer with
+  AA_UPDATE_MOTOR_FIRMWARE and a power cycle: all four boards flashed, and
+  every check, the moving ones included, passed.)*
+- **FlashForge's board firmware is built in, so stock can always go back
+  without a USB stick.** Every set in every FlashForge release found for the Creator 5
+  and 5 Pro (FlashForge 1.7.8 to 2.0.2: six different sets) comes with
+  Strata, with FlashForge's flash tools. Before putting stock back, the
+  printer checks its saved copy, FlashForge's own copy and the built-in one
+  against the stock files' checksums, uses the first good one and repairs
+  a damaged saved copy from it. If FlashForge's flash tools are missing or a
+  board refuses them, it tries the built-in ones. Works on boards already on
+  the new firmware too, and when the printer has no record of its stock
+  firmware. *(Tested with stand-ins for the boards and tools; the built
+  files are checked byte for byte against FlashForge's. Not yet run on a
+  printer.)*
+- **If stock board firmware cannot go back, the printer says why and what to
+  do.** It tries at three power-ons, then stops trying instead of re-flashing
+  at every start. It names the board and what went wrong (the board did not
+  answer, or Klipper cannot reach it after the flash) and shows that on the
+  touchscreen at each power-on, with the next steps: BOARD_FIRMWARE_ROLLBACK
+  once more, then FlashForge's stock firmware from a USB stick.
+  BOARD_FIRMWARE_STATUS shows the same. *(Tested with stand-ins for the
+  boards; the dialog is not yet seen on a printer.)*
+
+### Changed
+
+- **Pause is a park.** A pause pulls the filament back 3 mm, lowers the bed
+  10 mm clear of the print (in a print by object, clear of the tallest
+  object) and moves the head to the purge chute when that is safe; otherwise
+  it pauses in place and says why. Resume gives back exactly the 3 mm: with no
+  prime tower, as one push at the part after the bed is back up to the
+  nozzle, the way the slicer primes a parked head; with a tower, as before. No
+  purge. *(Tested statically; not yet run on a printer.)*
+- **Resume heats one head at a time.** Only the head on the carriage is
+  heated and waited for; the print carries on and the parked heads come back
+  one after another, each starting when the last is at temperature. A head
+  the print needs sooner is heated before it is picked up. The power supply
+  never has all four heaters at full power at once. *(Tested statically; not
+  yet run on a printer.)*
+- **Faster tool changes.** Three changes aim to take a change from about
+  9-10 s to about 6 s, from one head stopping to the next printing:
+  - Klipper's pause before each restart of motion is 0.1 s instead of 0.25 s,
+    during a change only.
+  - The head pulls the new tool back between the two lock stages at the
+    stock firmware's speed, F4800 at accel 8000.
+  - Once the lock has finished, the head leaves the dock at travel speed.
+
+  Seating, unlocking, both lock stages and the depth check are unchanged.
+  Each speed-up can be switched off in `[ff_toolchange]`; `fast_change: False`
+  turns all three off. Every change now logs its time to klippy.log and the
+  console, with the trips to and from the print shown separately. *(Run on a
+  printer: 6.3-6.5 s to dock and pick up, about 7.5 s from one head
+  stopping to the next printing, over 140 timed changes.)*
+- **Home is the back left corner.** Homing from the screen, Mainsail or a
+  `G28` you type now ends with the head parked at the back left (X0 Y256),
+  the same place a finished print parks, instead of out front where it is easy
+  to knock. Outside a print, homing also drops the bed to Z180 so the plate can
+  be cleaned. Homing inside the firmware's own sequences (print start, tool
+  calibration, filament load) passes `NOPARK=1` and is unchanged. *(Run on a
+  printer.)*
+- **A faster, simpler print start.** The bed heats while the first head warms
+  in its dock to 60 degrees below its first-layer temperature, then one home
+  (no second Z home once the bed is hot), the head is picked up once, and the
+  slicer's own prime line runs. It is the same start with Prime on or off:
+  the touchscreen's Settings → Printing → Prime switch (off out of the box)
+  only adds one purge of the Prime length with the head just picked up, which
+  then stays on for the line and the print. After the purge the head goes to
+  the front-right start of the slicer's prime line, and the slicer takes over
+  from there. No wipe, no cool-down, no trip back to the dock. A file's
+  `CLEAN=1` or `CLEAN=0` overrides the switch for that print. A printer that
+  already had Prime saved on keeps it on. *(Run on a printer, Prime off and
+  on: first layer unchanged; with Prime on, a four-colour print went through
+  its first tool change cleanly.)*
+- **The chamber light comes on when a print starts.** Every print now turns
+  the chamber light on as it begins and cancels any light-off left waiting from
+  the last job, so the camera and timelapse always see a lit chamber. It stays
+  on through the whole print and goes off ten minutes after the job ends, as
+  before. *(Run on a printer: the light came on at the start of a print.)*
+- **Klipper and Moonraker show their versions.** The screen's Printer Manager
+  and Mainsail showed both as unknown, because the packaged copies carried no
+  version. They now report Klipper's version and `v0.11.0`. *(Run on a
+  printer with the first v2 test build. This build's Klipper reports
+  `v0.13.0-ga1ea1e92`, the version of our own copy.)*
+- **Klipper and the touchscreen are built from our own copies.** Klipper comes
+  from github.com/A-to-PC/klipper, so fixes to Klipper's own files are made
+  there instead of being laid over a download. The touchscreen program is
+  built whole from our HelixScreen source with HelixScreen's own release
+  steps, instead of being patched into a downloaded copy. It behaves as in
+  1.3.0, and still sends no crash reports anywhere. *(Built and compared file
+  by file with the 1.3.0 screen package: the same files, the same settings
+  page; not yet run on a printer.)*
+
+### Fixed
+
+- **The print start with Prime on no longer loses steps.** After its purge the
+  head was left at the purge chute, at the back of the bed, so the slicer's
+  first move swung it the whole way to the front in one reversal. On a
+  four-colour print that knocked the head out of position, and the first tool
+  change could not seat the head in its dock. The head now hands over at the
+  start of the slicer's prime line instead. *(Run on a printer.)*
+- **The updater no longer offers an older Klipper as an update.** Klipper's
+  package number ended in its commit code, and the package manager compared
+  those codes to decide which was newer. 1.3.0's code happened to sort higher,
+  so a printer on v2 was offered 1.3.0's Klipper as an "update", which would
+  have undone v2's Klipper fixes. The number now carries the commit's date, so
+  newer always means newer. *(Found on a printer after the v2 install; the new
+  number checked against 1.3.0's with the package manager itself.)*
+- **Skipping an object no longer shuts the printer down.** Cancelling an
+  object from the screen or Mainsail could stop the printer with "Timer too
+  close" about 37 seconds later. While skipping, Klipper read the rest of the
+  file with nothing to slow it down, and the toolhead board missed a deadline.
+  It now pauses briefly at least every 20 ms while it skips. Normal printing
+  is unchanged. *(Run on a printer: two skips, no shutdown, 13 clean tool
+  changes in the four minutes after the second.)*
+- **Tool changes work while an object is skipped.** The skip filter also threw
+  away the firmware's own moves when they passed over the skipped object, so a
+  head could fail to dock, and pause, park and cancel could not move the head.
+  Only the print file's moves are skipped now; tool changes, pauses and a
+  cancelled print move normally. *(Run on a printer: a head docks and picks up
+  normally after an object is skipped.)*
+- **The level board no longer drops out after Klipper stops on an error.**
+  When Klipper stopped before it had reset the boards (a typo in a config
+  file, for example), FlashForge's level-board wake-up program waited forever
+  and then sat on the board's line, so the next Klipper could not reach the
+  level board until the printer was switched off and on. It now runs only
+  when Klipper really did reset the level board, gives up after 10 seconds and
+  never outlives Klipper. This happened on FlashForge's own board firmware
+  too. *(Tested against Klipper's own reset code and in a real Klipper load
+  test; not yet run on a printer.)*
+- **Tuning the motors can no longer hang the mainboard.** When the motor
+  resonance refine step worked out a negative phase for a ripple correction,
+  the firmware sent it to the mainboard as a very large positive angle, and
+  the mainboard's own maths to bring that angle back into range stalled the
+  motor-control loop long enough to lose contact with the board in the middle
+  of a move. Phases are now always sent inside the normal range. *(Found on a
+  printer during calibration; fixed in our Klipper and the refine step then
+  ran clean on the printer.)*
+- **Motor resonance refine only keeps a result that is actually better.** The
+  refine step started from fixed guesses instead of the values already on the
+  board, searched too narrow a window around them, and could save a correction
+  that was worse than no correction at all. It now starts from the board's
+  current values, measures in both directions, and keeps a new correction only
+  when it beats the old one both ways; otherwise it leaves the existing values
+  alone. *(Fixed in our Klipper; run on a printer, where it saved two
+  improvements and left the rest untouched.)*
 ## [Unreleased] — feed-only
 
 Fixes published to the OTA feed but not yet in a tagged `.tgz` release. Each

@@ -16,6 +16,7 @@
 
 import contextlib
 import logging
+import sys
 
 EXTRUDER_COUNT = 4
 
@@ -245,6 +246,17 @@ class FFToolchangeError(Exception):
 
 
 class FFToolchange:
+    # Defaults of the timing log and the speed-ups: all off. __init__ reads
+    # the real values from [ff_toolchange] (log_timing defaults on there).
+    log_timing = False
+    change_start_delay = 0.
+    fast_exit_after_lock = False
+    bed_in_speed = 0.
+    bed_in_accel = 0.
+    _marks = None
+    _return_pending = None
+    _start_delay_pending = False
+
     def __init__(self, config):
         self.printer = config.get_printer()
         self.reactor = self.printer.get_reactor()
@@ -353,12 +365,13 @@ class FFToolchange:
         # both checked in _bed_in.
         self.lock_bed_distance = config.getfloat(
             'lock_bed_distance', 20., minval=0.)
-        # grab2's gear move is async (SYNC=0) and by default overlaps the
-        # gentle retreat below, finishing during it as stock does. Set this to
-        # instead hold the head stopped and wait for the lock to finish before
-        # travelling out (0 keeps the stock concurrent behaviour).
+        # grab2 runs SYNC=1 (ff-toolchange.cfg FF_MOTOR_GRAB2): the macro
+        # returns only once the second lock stage has finished, so the head
+        # is already held stopped until the lock is done. This adds a further
+        # hold on top of that; 0, as shipped, adds none.
         self.lock_finish_wait = config.getfloat(
             'lock_finish_wait', 0., minval=0.)
+        self._read_change_options(config)
         # Post-sequence accel. The app hardcodes 20000; unset, we restore the
         # limit that was live when the sequence started (a user with a lower
         # [printer] max_accel must not come out of a toolchange faster).
@@ -457,6 +470,43 @@ class FFToolchange:
                                             self._handle_connect)
         self.printer.register_event_handler('klippy:ready',
                                             self._handle_ready)
+        self.printer.register_event_handler('toolhead:sync_print_time',
+                                            self._handle_sync_print_time)
+
+    def _read_change_options(self, config):
+        """The timing log and the three speed-ups (needs fast_feed)."""
+        # One line per change in klippy.log and the console: "dock+pickup"
+        # from arriving in the X=x_safe lane at the first dock to the pickup verified, with
+        # the trip from the print and the trip back to it reported apart. It
+        # moves nothing.
+        self.log_timing = config.getboolean('log_timing', True)
+        # Speed-ups, all three on as shipped (not yet run on a printer), each
+        # switchable off on its own. fast_change: False turns all three off
+        # at once, back to the pre-v2 motion; any of the three set explicitly
+        # still wins.
+        fast = config.getboolean('fast_change', True)
+        # (a) Klipper's restart delay (BUFFER_TIME_START, 0.25 s) cut to this
+        # during a change, and for the move back to the print, then put back.
+        # Every stop-and-go in the change waits it once. 0 leaves it alone.
+        self.change_start_delay = config.getfloat(
+            'change_start_delay', 0.1 if fast else 0., minval=0., maxval=0.25)
+        # (b) Leave the dock at travel speed and accel once the head is
+        # locked. Safe only because grab2 is synchronous (above): the lock
+        # has finished and the bed-in has already drawn the head ~20 mm out,
+        # past the rubber.
+        self.fast_exit_after_lock = config.getboolean(
+            'fast_exit_after_lock', fast)
+        # (c) The bed-in at this speed (mm/s) instead of withdrawal_speed:
+        # stock pulls back at F4800 = 80 mm/s under its ACCEL=8000. With
+        # bed_in_speed set, bed_in_accel (0 = accel_move) replaces
+        # contact_accel for it. 0 keeps the gentle bed-in (20 mm/s, accel 50).
+        self.bed_in_speed = config.getfloat(
+            'bed_in_speed', 80. if fast else 0., minval=0.,
+            maxval=self.fast_feed / 60.)
+        self.bed_in_accel = config.getfloat('bed_in_accel', 8000., minval=0.)
+        self._marks = None
+        self._return_pending = None
+        self._start_delay_pending = False
 
     def _derive_offsets(self, base):
         """Per-tool G-code offsets.
@@ -628,6 +678,9 @@ class FFToolchange:
 
     def _handle_ready(self):
         self._log_transform_chain()
+        # A short restart delay left over from a change cut off by a
+        # RESTART: the toolhead module outlives a klippy restart.
+        self._restore_start_delay()
         self._hook_afc_restore()
         # The frame after a restart is whatever is on the carriage: klippy
         # restarts do not drop a tool, and leaving the frame at None would
@@ -680,6 +733,131 @@ class FFToolchange:
                 return True
             eventtime = self.reactor.pause(eventtime + POLL_INTERVAL)
         return bool(check())
+
+    # ---------------- change timing ----------------
+    #
+    # Times are on the MCU print clock, the one Klipper schedules motion on,
+    # so they are what the head really did, not when Python got round to it.
+    # A mark never waits and never flushes the lookahead -- either of those
+    # would add a stop and slow the change it is timing:
+    #   moves still queued  -> a lookahead callback on the last queued move;
+    #                          Klipper calls it with that move's end time as
+    #                          the move is planned (toolhead._process_moves).
+    #   nothing queued      -> the later of "now" on the print clock and the
+    #                          end of motion already sent: after a
+    #                          _wait_moves that is now, so sensor polls and
+    #                          sleeps count as the real time they took.
+
+    def _print_clock_now(self, toolhead):
+        now = toolhead.mcu.estimated_print_time(self.reactor.monotonic())
+        return max(now, getattr(toolhead, 'print_time', now))
+
+    def _mark(self, name, once=False):
+        marks = self._marks
+        if marks is None or (once and name in marks):
+            return
+        toolhead = self.printer.lookup_object('toolhead')
+        lookahead = getattr(toolhead, 'lookahead', None)
+        if lookahead is not None and lookahead.get_last() is not None:
+            toolhead.register_lookahead_callback(
+                lambda print_time: marks.setdefault(name, print_time))
+        else:
+            marks.setdefault(name, self._print_clock_now(toolhead))
+
+    # Phase names, in order; each is reported as the time since the one
+    # before it that this change reached.
+    TIMING_PHASES = (('seated', 'seat'), ('unlocked', 'unlocked'),
+                     ('at_mount', 'at mount'), ('locked', 'locked'),
+                     ('verified', 'verified'))
+
+    def _timing_line(self, current, tool):
+        marks = self._marks
+        if not marks or 'lane' not in marks or 'verified' not in marks:
+            return None
+        label = "Tool change %s->T%d" % (
+            "T%d" % current if current >= 0 else "none", tool)
+        parts, last = [], marks['lane']
+        for key, name in self.TIMING_PHASES:
+            if key in marks:
+                parts.append("%s %.2f" % (name, marks[key] - last))
+                last = marks[key]
+        line = "%s: dock+pickup %.2fs (%s)" % (
+            label, marks['verified'] - marks['lane'], ", ".join(parts))
+        if 'start' in marks:
+            line += "; from print %.2fs" % (marks['lane'] - marks['start'])
+        return label, line
+
+    def _log_change_timing(self, current, tool):
+        result = self._timing_line(current, tool)
+        if result is None:
+            return
+        label, line = result
+        logging.info("ff_toolchange: %s", line)
+        self.gcode.respond_info(line)
+        # The trip back is AFC's restore_pos, after SELECT_TOOL returns:
+        # timed from the pickup verified to the end of that move.
+        self._return_pending = (label, self._marks['verified'])
+
+    def _time_return(self):
+        pending = getattr(self, '_return_pending', None)
+        self._return_pending = None
+        if pending is None:
+            return
+        label, verified = pending
+
+        def report(print_time):
+            line = "%s: back to print %.2fs" % (label, print_time - verified)
+            logging.info("ff_toolchange: %s", line)
+            self.gcode.respond_info(line)
+        toolhead = self.printer.lookup_object('toolhead')
+        lookahead = getattr(toolhead, 'lookahead', None)
+        if lookahead is not None and lookahead.get_last() is not None:
+            toolhead.register_lookahead_callback(report)
+        else:
+            report(self._print_clock_now(toolhead))
+
+    # ---------------- restart delay (speed-up a) ----------------
+    #
+    # This Klipper keeps the delay before motion restarts as the module
+    # constant toolhead.BUFFER_TIME_START, read on every restart
+    # (_calc_print_time). It is lowered for a change and put back. The
+    # first restart after the change -- AFC's move back to the print --
+    # still uses the short delay; the
+    # toolhead:sync_print_time that restart raises puts it back. A failed
+    # change puts it back at once.
+
+    def _toolhead_module(self):
+        toolhead = self.printer.lookup_object('toolhead', None)
+        if toolhead is None:
+            return None
+        module = sys.modules.get(type(toolhead).__module__)
+        if module is None or not hasattr(module, 'BUFFER_TIME_START'):
+            return None
+        return module
+
+    def _apply_start_delay(self):
+        if not self.change_start_delay:
+            return
+        module = self._toolhead_module()
+        if module is None:
+            return
+        if not hasattr(module, '_ff_buffer_time_start'):
+            module._ff_buffer_time_start = module.BUFFER_TIME_START
+        module.BUFFER_TIME_START = min(module._ff_buffer_time_start,
+                                       self.change_start_delay)
+        self._start_delay_pending = True
+
+    def _restore_start_delay(self):
+        self._start_delay_pending = False
+        module = self._toolhead_module()
+        if module is None or not hasattr(module, '_ff_buffer_time_start'):
+            return
+        module.BUFFER_TIME_START = module._ff_buffer_time_start
+        del module._ff_buffer_time_start
+
+    def _handle_sync_print_time(self, curtime, est_print_time, print_time):
+        if self._start_delay_pending and not self.changing:
+            self._restore_start_delay()
 
     def _sensor(self, name, eventtime=None):
         # lookup_object is a plain dict hit (klippy.py:76); not worth caching.
@@ -875,7 +1053,7 @@ class FFToolchange:
                 raise FFToolchangeError(
                     "printer is not homed -- run G28 first "
                     "(or set auto_home: True in [ff_toolchange])")
-            self._run('G28 ' + ' '.join(axes.upper()))
+            self._run('G28 ' + ' '.join(axes.upper()) + ' NOPARK=1')
 
     # ---------------- grab ----------------
 
@@ -993,10 +1171,16 @@ class FFToolchange:
                           % (exit_x, self.withdrawal_speed * 60.))
                 self._run('SET_VELOCITY_LIMIT ACCEL=%d' % self.accel_move)
                 self._run('G1 X%.6f F%d' % (target_x, self.fast_feed))
+            elif self.fast_exit_after_lock:
+                # The bed-in already drew the head past the rubber and grab2
+                # (SYNC=1) has finished locking: nothing is touching, so out
+                # at travel speed (speed-up b).
+                self._run('SET_VELOCITY_LIMIT ACCEL=%d' % self.accel_move)
+                self._run('G1 X%.6f F%d' % (target_x, self.fast_feed))
             else:
                 # The bed-in already drew the head past the rubber: one gentle
-                # move to the exit lane, left to overlap grab2's async lock as
-                # stock does (lock2 finishes during this retreat).
+                # move to the exit lane. grab2 is synchronous, so the lock has
+                # finished before this move starts.
                 self._run('G1 X%.6f F%.3f'
                           % (target_x, self.withdrawal_speed * 60.))
 
@@ -1013,9 +1197,15 @@ class FFToolchange:
                 'lock_bed_distance draws the bed-in into the dock clearance'
                 ' corridor (dock_x %.3f - %.3f <= x_safe %.3f)'
                 % (dock_x, self.lock_bed_distance, self.x_safe))
+        if self.bed_in_speed:
+            # Stock's own pull-back (F4800 at approach accel), speed-up c.
+            accel, speed = (self.bed_in_accel or self.accel_move,
+                            self.bed_in_speed)
+        else:
+            accel, speed = self.contact_accel, self.withdrawal_speed
         with self._contact_profile():
-            self._run('SET_VELOCITY_LIMIT ACCEL=%.3f' % self.contact_accel)
-            self._run('G1 X%.6f F%.3f' % (bed_x, self.withdrawal_speed * 60.))
+            self._run('SET_VELOCITY_LIMIT ACCEL=%.3f' % accel)
+            self._run('G1 X%.6f F%.3f' % (bed_x, speed * 60.))
         self._wait_moves()
 
     def _afc_will_restore(self):
@@ -1033,7 +1223,10 @@ class FFToolchange:
         the instance. Without AFC, or with dock_retract 0, nothing is
         wrapped and nothing changes."""
         afc = self.printer.lookup_object('AFC', None)
-        if afc is None or self.dock_retract <= 0.:
+        # Also wrapped to time the trip back to the print (log_timing); the
+        # wrapper sends nothing more for that.
+        if afc is None or (self.dock_retract <= 0.
+                           and not getattr(self, 'log_timing', False)):
             return
         original = getattr(afc, 'restore_pos', None)
         if original is None or getattr(original, '_ff_dock_unretract', False):
@@ -1045,8 +1238,10 @@ class FFToolchange:
             except Exception:
                 # The head is not where the filament was owed; drop it.
                 self.pending_unretract = 0.
+                self._return_pending = None
                 raise
             self._unretract_at_target()
+            self._time_return()
             return result
         restore_pos._ff_dock_unretract = True
         afc.restore_pos = restore_pos
@@ -1108,7 +1303,11 @@ class FFToolchange:
             # which is the truth -- nothing is mounted.
             self._set_tool_frame(None)
             self._run('G90')
+            # With a release first, these two are already marked at its dock:
+            # the move from there is part of dock+pickup.
+            self._mark('start', once=True)
             self._move_to_dock_y(dock_y)
+            self._mark('lane', once=True)
 
             # Up to 3 attempts; within each, poll up to 1 s for the grab
             # sensor before energising the motor.
@@ -1132,7 +1331,7 @@ class FFToolchange:
                             "ff_toolchange: T%d depth checkpoint failed --"
                             " grab sensor not pressed at the contact"
                             " boundary; re-homing X Y and retrying", tool)
-                        self._run('G28 X Y')
+                        self._run('G28 X Y NOPARK=1')
                         self._wait_moves()
                         self._move_to_dock_y(dock_y)
                         rehomed = True
@@ -1150,6 +1349,7 @@ class FFToolchange:
                 # self._sleep(POLL_INTERVAL)
 
                 if self._poll_until(self._grab_sensor, SEAT_TIMEOUT):
+                    self._mark('at_mount')
                     self._run(self.grab_macro)
                     # Seated and locked: the one moment the new head can
                     # retract without drawing a string out of the dock.
@@ -1171,6 +1371,7 @@ class FFToolchange:
                     # adds a further hold on top if ever needed.
                     if self.lock_finish_wait:
                         self._sleep(self.lock_finish_wait)
+                    self._mark('locked')
                     break
 
                 logging.info("ff_toolchange: grab attempt %d/%d for T%d"
@@ -1200,6 +1401,7 @@ class FFToolchange:
                     " grab_sensor=%s (firmware error E%04d)"
                     % (tool, self._in_location(tool), self._grab_sensor(),
                        ERR_GRAB_VERIFY_BASE + tool))
+            self._mark('verified')
 
             # The app activates the extruder and applies the tool offsets
             # INSIDE doGrabExtruderLatest, before MOTOR_STOP and while accel
@@ -1258,7 +1460,9 @@ class FFToolchange:
             self._run('G90')
             # Release approach to safe X / dock Y, once, outside the retry
             # loop.
+            self._mark('start', once=True)
             self._move_to_dock_y(dock_y)
+            self._mark('lane', once=True)
 
             for attempt in range(RELEASE_ATTEMPTS):
                 callback = (self.release_overlap.overlap_prepare(tool)
@@ -1284,9 +1488,11 @@ class FFToolchange:
                     self.release_overlap.overlap_finish(tool)
                     break
 
+                self._mark('seated')
                 for _ in range(RELEASE_RETRIES):
                     try:
                         self._run(self.release_macro)
+                        self._mark('unlocked')
                         break
                     except self.printer.command_error:
                         logging.info(
@@ -1336,6 +1542,8 @@ class FFToolchange:
         # A retract owed by an earlier change that AFC never moved back from
         # is dropped, not given back somewhere unrelated.
         self.pending_unretract = 0.
+        self._return_pending = None
+        completed = False
         try:
             self._wait_moves()
             self._ensure_homed()
@@ -1344,11 +1552,16 @@ class FFToolchange:
             # dock and dropping the one we are actually carrying into it.
             current, _ = self._derive_current_tool()
             if current != tool:
+                self._apply_start_delay()
+                if self.log_timing:
+                    self._marks = {}
                 if current >= 0:
                     self._release(current)
                 # _grab activates the extruder and applies the tool offsets,
                 # as the app does inside doGrabExtruderLatest.
                 self._grab(tool)
+                if self.log_timing:
+                    self._log_change_timing(current, tool)
             else:
                 # Same tool re-selected: still re-activate and re-apply, so
                 # the first selection after a RESTART, or after an aborted
@@ -1363,6 +1576,7 @@ class FFToolchange:
             # so it could rewrite bare M104/M109 and SET_PRESSURE_ADVANCE per
             # channel. Upstream needs none: both apply to the ACTIVE extruder,
             # which _grab has just set to this tool.
+            completed = True
         except FFToolchangeError as err:
             raise gcmd.error(str(err))
         except self.printer.command_error:
@@ -1377,6 +1591,12 @@ class FFToolchange:
             raise
         finally:
             self.changing = False
+            self._marks = None
+            if not completed:
+                # Nothing follows a failed change: the short restart delay
+                # goes back now, not at the next restart.
+                self._restore_start_delay()
+                self._return_pending = None
 
     def _reset_gcode_position(self):
         """Invalidate gcode_move's position cache after a frame change.

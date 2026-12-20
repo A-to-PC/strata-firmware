@@ -5,6 +5,9 @@
 # timeout: 600.                         (seconds; the command is killed after)
 # verbose: True                         (echo the command's output to the console)
 #
+# RUN_SHELL_COMMAND ... WAIT=1 holds the macro until the command has ended
+# (for a next line that needs its result; the reactor keeps running).
+#
 # RUN_SHELL_COMMAND CMD=<name> [PARAMS=...] appends PARAMS (whitespace-split)
 # and runs it. The reactor is not blocked: the command runs in a thread and
 # its output is fed back through the reactor a line at a time as it is
@@ -70,6 +73,11 @@ class ShellCommand:
 
     def cmd_RUN_SHELL_COMMAND(self, gcmd):
         params = gcmd.get('PARAMS', '')
+        # WAIT=1: hold the macro until the command has ended, for a next line
+        # that needs its result (AC_CALIBRATE_ALL writes pressure advance into
+        # printer.cfg, then SAVE_CONFIG reads that file). The reactor keeps
+        # running while it waits; the timeout above still kills a hung one.
+        wait = gcmd.get_int('WAIT', 0, minval=0, maxval=1)
         argv = self.command + shlex.split(params)
         if not self.proc_lock.acquire(False):
             raise gcmd.error("%s is already running" % (self.name,))
@@ -80,6 +88,12 @@ class ShellCommand:
         except Exception:
             self.proc_lock.release()
             raise
+        if wait:
+            reactor = self.printer.get_reactor()
+            while t.is_alive():
+                reactor.pause(reactor.monotonic() + 0.05)
+            # Let the last output lines reach the console first.
+            reactor.pause(reactor.monotonic() + 0.05)
 
     def _run_locked(self, argv):
         try:
