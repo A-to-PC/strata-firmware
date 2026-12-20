@@ -167,11 +167,8 @@ The v2 USB release. Install it from a USB stick; it is not on the OTA feed.
   Each speed-up can be switched off in `[ff_toolchange]`; `fast_change: False`
   turns all three off. Every change now logs its time to klippy.log and the
   console, with the trips to and from the print shown separately. *(Run on a
-  printer, 1757 timed changes: median 6.4 s to dock and pick up and 7.3 s
-  print to print, from one head stopping to the next printing. FlashForge's
-  own firmware, measured from its logs over 2043 changes: 7.0 s to dock and
-  pick up, and 7.4 s from the print stopping to the new head locked on,
-  before its trip back to the print.)*
+  printer, 1757 timed changes: median 7.3 s print to print, from one head
+  stopping to the next printing.)*
 - **Home is the back left corner.** Homing from the screen, Mainsail or a
   `G28` you type now ends with the head parked at the back left (X0 Y256),
   the same place a finished print parks, instead of out front where it is easy

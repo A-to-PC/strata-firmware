@@ -19,7 +19,7 @@ soldering, no computer skills needed to get started.
 **Less waste, faster prints**
 
 - ♻️ **No colour purge from the firmware.** Four heads, four colours, nothing dumped in the bin.
-- ⚡ **Tool changes in about 7.3 seconds print to print**: 6.4 s to dock and pick up, against 7.0 s on FlashForge's firmware. Every one timed and logged.
+- ⚡ **Tool changes in about 7.3 seconds print to print**, every one timed and logged.
 - 🚀 **A faster print start.** One home, one pick-up, no purge. Optional Prime if you want it.
 - ✂️ **Skip a failed part, keep the rest.** Cancel one object; the others print on.
 
@@ -84,9 +84,8 @@ Slicer · 🎨 tool mapping, backup spools and Spoolman.
   firmware adds no purge of its own when it changes colour. Whether you print
   with a prime tower or none is your choice, set in your slicer.
 - **Tool changes in about 7.3 seconds print to print**, from one head
-  stopping to the next head printing. The dock and pick-up inside that takes
-  6.4 seconds, against 7.0 on FlashForge's own firmware (measured from its
-  logs). Every change is timed and logged, so you can see it for yourself.
+  stopping to the next head printing. Every change is timed and logged, so
+  you can see it for yourself.
 - **A faster start** (below): one home, one pick-up, no purge before the job.
 - **Skip a failed part, keep the rest.** If one object on the plate fails,
   cancel just that one from the screen or the browser. The others carry on,
