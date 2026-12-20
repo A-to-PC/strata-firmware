@@ -155,8 +155,8 @@ The v2 USB release. Install it from a USB stick; it is not on the OTA feed.
   the print needs sooner is heated before it is picked up. The power supply
   never has all four heaters at full power at once. *(Tested statically; not
   yet run on a printer.)*
-- **Faster tool changes.** Three changes aim to take a change from about
-  9-10 s to about 6 s, from one head stopping to the next printing:
+- **Faster tool changes.** Three changes take time out of the dock and
+  pick-up:
   - Klipper's pause before each restart of motion is 0.1 s instead of 0.25 s,
     during a change only.
   - The head pulls the new tool back between the two lock stages at the
@@ -167,8 +167,11 @@ The v2 USB release. Install it from a USB stick; it is not on the OTA feed.
   Each speed-up can be switched off in `[ff_toolchange]`; `fast_change: False`
   turns all three off. Every change now logs its time to klippy.log and the
   console, with the trips to and from the print shown separately. *(Run on a
-  printer: 6.3-6.5 s to dock and pick up, about 7.5 s from one head
-  stopping to the next printing, over 140 timed changes.)*
+  printer, 1757 timed changes: median 6.4 s to dock and pick up and 7.3 s
+  print to print, from one head stopping to the next printing. FlashForge's
+  own firmware, measured from its logs over 2043 changes: 7.0 s to dock and
+  pick up, and 7.4 s from the print stopping to the new head locked on,
+  before its trip back to the print.)*
 - **Home is the back left corner.** Homing from the screen, Mainsail or a
   `G28` you type now ends with the head parked at the back left (X0 Y256),
   the same place a finished print parks, instead of out front where it is easy
