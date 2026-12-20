@@ -6,6 +6,16 @@ both printer models or through every real-world workflow.
 
 ## [Unreleased] - feed-only
 
+- **R12: a print taller than 180 mm no longer ends with the head running
+  through it.** The Creator 5 Pro profile ends a print by moving to Z180; on a
+  taller print that raised the bed back up into the head, and the head then
+  docked straight across the top of the print. Now, when the top of the print
+  is at 180 mm or above, the bed goes down to 10 mm below it before the head
+  docks (never past the bottom park at 256.8 mm). A print by object that is
+  cancelled clears its tallest finished object the same way. Under 180 mm the
+  bed drops as before. *(Static tests; loaded on a Creator 5 Pro 20/12/2026,
+  not yet seen at the end of a tall print.)*
+
 - **R11: Load on the Filament page is always usable, with a typed load
   length.** A Creator 5 head has no unload: cut the filament, feed the new one
   in and press Load. Load is no longer greyed out after a filament change, and

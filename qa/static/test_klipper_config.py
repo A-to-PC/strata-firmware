@@ -1266,6 +1266,49 @@ def test_macros_that_home_and_move_on_opt_out():
                                      " drop the bed to 180: %s" % (f, ln))
 
 
+def _end_print(z, max_z, state="complete", by_object=False, z_origin=0.0):
+    """END_PRINT's own lines with the head at gcode Z `z` and the file's
+    `; max_z_height:` at `max_z`."""
+    cp = _parse("Creator5Pro")
+    printer = _pause_printer(z=z, max_z=max_z, by_object=by_object,
+                             z_origin=z_origin)
+    printer["toolhead"] = dict(printer["toolhead"], axis_maximum={"z": 270.0},
+                               position={"z": z + z_origin})
+    printer["print_stats"] = {"state": state}
+    lines, _ = _render(cp, "END_PRINT", {"STATE": state}, printer)
+    return [m for m in _moves(lines) if m.startswith("G1 Z")]
+
+
+def test_a_print_taller_than_180_ends_with_the_bed_10mm_below_its_top():
+    # 2026-12-20, Jason's 199.9 mm trophy: the C5 Pro end G-code's G1 Z180
+    # raised the bed 20 mm, END_PRINT left it there and docked the head
+    # through the top of the print. Jason: "if heigher then 180 lower 10mm
+    # at end of print."
+    assert _end_print(z=180.0, max_z=199.9) == ["G1 Z209.900 F1800"]
+    assert _end_print(z=209.9, max_z=199.9) == ["G1 Z219.900 F1800"]
+    assert _end_print(z=180.0, max_z=180.0) == ["G1 Z190.000 F1800"]
+
+
+def test_a_tall_print_never_drives_the_bed_past_the_apps_lowest_park():
+    assert _end_print(z=250.0, max_z=250.0) == ["G1 Z256.800 F1800"]
+    assert _end_print(z=250.0, max_z=250.0, z_origin=15.0) == \
+        ["G1 Z254.000 F1800"]
+
+
+def test_a_cancel_low_down_keeps_the_presentation_drop():
+    # Only what was printed counts: a cancel at 50 mm of a 200 mm file
+    # printed nothing above 50 mm.
+    assert _end_print(z=50.0, max_z=199.9, state="cancelled") == \
+        ["G1 Z150 F1800"]
+    assert _end_print(z=120.0, max_z=60.0) == ["G1 Z180 F1800"]
+
+
+def test_a_cancelled_print_by_object_clears_its_tallest_object():
+    # By object, a finished object can stand taller than the head is now.
+    assert _end_print(z=50.0, max_z=199.9, state="cancelled",
+                      by_object=True) == ["G1 Z209.900 F1800"]
+
+
 def test_start_prints_home_never_drops_the_bed():
     # 2026-12-17: START_PRINT's G28 ran before the file started, read as a
     # home from the screen, and dropped the bed to 180 under a hot head.
