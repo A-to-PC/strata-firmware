@@ -19,7 +19,7 @@ soldering, no computer skills needed to get started.
 **Less waste, faster prints**
 
 - ♻️ **No colour purge from the firmware.** Four heads, four colours, nothing dumped in the bin.
-- ⚡ **Tool changes in about 7.3 seconds print to print**, every one timed and logged.
+- ⚡ **Tool changes in about 3.5 seconds print to print**, every one timed and logged.
 - 🚀 **A faster print start.** One home, one pick-up, no purge. Optional Prime if you want it.
 - ✂️ **Skip a failed part, keep the rest.** Cancel one object; the others print on.
 
@@ -85,7 +85,7 @@ Slicer · 🎨 tool mapping, backup spools and Spoolman.
 - **No colour purge from the firmware.** Every colour has its own head, so the
   firmware adds no purge of its own when it changes colour. Whether you print
   with a prime tower or none is your choice, set in your slicer.
-- **Tool changes in about 7.3 seconds print to print**, from one head
+- **Tool changes in about 3.5 seconds print to print**, from one head
   stopping to the next head printing. Every change is timed and logged, so
   you can see it for yourself.
 - **A faster start** (below): one home, one pick-up, no purge before the job.

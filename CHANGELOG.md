@@ -72,9 +72,9 @@ calibration and settings across by itself.
   check still stops the change. The second lock stage tightens while the head
   travels out instead of holding it at the dock, the pull-off speeds up
   gradually to travel speed, and the lock, unlock and seat moves are quicker.
-  Docking one head and picking up the next measured 2.45 to 2.73 s on our
-  printer over 20 changes using every dock (it was 6.4 s), with no heat and no
-  filament. *(Not yet timed print to print on a real multi-colour print.)*
+  Print to print, from one head stopping to the next head printing, measured
+  3.3 to 3.85 s (about 3.5 s) on a two-colour print on our printer; it was
+  7.3 s.
 
 - **R13: print time and filament used stay right on multi-colour prints.**
   Each tool change knocked the new head's filament off the running total, and
