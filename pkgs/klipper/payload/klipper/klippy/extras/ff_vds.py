@@ -148,6 +148,17 @@ def parse_settings(line):
         return None
 
 
+SETTING_LETTERS = 'ABCDEFGHIJ'
+SOUND = 2       # C: the tune the VDS plays when a drying run finishes
+
+
+def settings_command(settings):
+    """Ten settings -> the M21 that writes them. The VDS ignores an M21
+    that is missing any of the ten letters."""
+    return 'M21 ' + ' '.join('%s%d' % (k, n)
+                             for k, n in zip(SETTING_LETTERS, settings))
+
+
 def parse_preset(name, text):
     """'50, 480, 55' -> (name, 50, 480, 55), checked against the VDS's
     limits. Raises ValueError with the reason."""
@@ -240,6 +251,8 @@ class FFVds:
                  'Resume a paused dry: CHAMBER=A|B|AB'),
                 ('VDS_KEEP_DRY', self.cmd_keep_dry,
                  'Keep dry (auto dehumidify): CHAMBER=A|B|AB ENABLE=0|1'),
+                ('VDS_SOUND', self.cmd_sound,
+                 'The tune the VDS plays when drying finishes: ENABLE=0|1'),
                 ('VDS_STATUS', self.cmd_status, 'Show the VDS dryer status'),
                 ('VDS_PRESETS', self.cmd_presets, 'List the drying presets'),
                 ('VDS_FIRMWARE_UPDATE', self.cmd_update,
@@ -570,6 +583,24 @@ class FFVds:
         gcmd.respond_info("VDS: keep dry %s for chamber %s"
                           % ('on' if on else 'off', name))
 
+    def cmd_sound(self, gcmd):
+        self._need(gcmd)
+        on = gcmd.get_int('ENABLE', 1, minval=0, maxval=1)
+        # Read the settings fresh: M21 writes all ten, so a stale copy would
+        # put back an old value of something else.
+        settings = parse_settings(self.transact('M22'))
+        if settings is None:
+            raise gcmd.error("VDS: could not read its settings (M22)")
+        settings[SOUND] = on
+        self._simple(gcmd, settings_command(settings), 'sound')
+        back = parse_settings(self.transact('M22'))
+        if back is not None:
+            self.settings = back
+        if back is None or back[SOUND] != on:
+            raise gcmd.error("VDS: the sound setting did not stick")
+        gcmd.respond_info("VDS: sound %s (the tune when drying finishes)"
+                          % ('on' if on else 'off'))
+
     def cmd_status(self, gcmd):
         now = self.reactor.monotonic()
         if self.updating:
@@ -602,6 +633,9 @@ class FFVds:
                 s += ", FAULT: " + ', '.join(f.replace('_', ' ')
                                             for f in ch['faults'])
             lines.append(s)
+        if self.settings:
+            lines.append("Sound when drying finishes: %s"
+                         % ('on' if self.settings[SOUND] else 'off'))
         gcmd.respond_info("\n".join(lines))
 
     def cmd_presets(self, gcmd):
@@ -725,6 +759,7 @@ class FFVds:
             'chamber_a': chambers['a'],
             'chamber_b': chambers['b'],
             'settings': list(self.settings or []),
+            'sound': (bool(self.settings[SOUND]) if self.settings else None),
             'presets': [{'name': n, 'temp': t, 'minutes': m, 'max': top}
                         for n, t, m, top in self.presets],
             'last_error': self.last_error,

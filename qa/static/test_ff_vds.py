@@ -338,6 +338,49 @@ def test_stop_pause_and_keep_dry():
     assert d.sent == ['M12 C1', 'M11 C2', 'M13 C0 L1']
 
 
+SETTINGS = "M22 ok. 50 30 1 1 50 480 60 480 80 480"     # Jason's VDS, 22/12
+
+
+def test_sound_off_writes_every_setting_back_with_only_the_buzzer_changed():
+    """M21 needs all ten letters or the VDS ignores it; C is the tune played
+    when drying finishes (FlashForge's own screen toggles the same letter)."""
+    d = _vds({'M21': 'M21 ok.',
+              'M22': [SETTINGS, "M22 ok. 50 30 0 1 50 480 60 480 80 480"]})
+    g = FakeGcmd(enable=0)
+    d.cmd_sound(g)
+    assert d.sent == ['M22', 'M21 A50 B30 C0 D1 E50 F480 G60 H480 I80 J480',
+                      'M22']
+    assert d.settings == [50, 30, 0, 1, 50, 480, 60, 480, 80, 480]
+    assert d.get_status(0)['sound'] is False
+    assert 'sound off' in g.info[0]
+
+
+def test_sound_on_and_the_status_shows_it():
+    d = _vds({'M21': 'M21 ok.',
+              'M22': ["M22 ok. 50 30 0 1 50 480 60 480 80 480", SETTINGS]})
+    d.cmd_sound(FakeGcmd(enable=1))
+    assert d.sent[1] == 'M21 A50 B30 C1 D1 E50 F480 G60 H480 I80 J480'
+    assert d.get_status(0)['sound'] is True
+
+
+def test_sound_is_an_error_when_the_vds_did_not_keep_it():
+    d = _vds({'M21': 'M21 ok.', 'M22': [SETTINGS, SETTINGS]})
+    with pytest.raises(FakeGcmdError):
+        d.cmd_sound(FakeGcmd(enable=0))
+
+
+def test_sound_sends_nothing_when_the_settings_cannot_be_read():
+    d = _vds({'M21': 'M21 ok.'})
+    with pytest.raises(FakeGcmdError):
+        d.cmd_sound(FakeGcmd(enable=0))
+    assert 'M21' not in ' '.join(d.sent)
+
+
+def test_sound_is_unknown_until_the_settings_are_read():
+    d = _vds({})
+    assert d.get_status(0)['sound'] is None
+
+
 def test_no_reply_is_an_error_not_a_silent_success():
     d = _vds({})
     with pytest.raises(FakeGcmdError):
