@@ -4,7 +4,7 @@ All notable Strata Firmware (formerly No Purge Firmware) changes are recorded he
 feature can be implemented and replica-tested without yet being validated on
 both printer models or through every real-world workflow.
 
-## [3.0.0] - not released yet
+## [3.0.0] - 2026-12-22
 
 **If you installed 2.0.0 or older, do a full USB install of this version. New
 users start here.** 3.0.0 gives the firmware's folders and packages the
@@ -22,8 +22,14 @@ calibration and settings across by itself.
   `strata-password.txt`). The packages are `strata-core`, `strata-klipper` and
   so on. The installer moves your old settings folder to the new name once;
   the old program folder is left on the printer and nothing uses it. Your
-  SSH password stays the same. *(Static tests; not yet installed on a
-  printer.)*
+  SSH password stays the same. The touchscreen's own settings (time zone,
+  sleep, home screen, maintenance hours and so on) come across too.
+  *(USB-installed on a Creator 5 Pro, 22/12/2026: printer.cfg, calibration
+  and settings moved across and every file checked. That install showed two
+  faults, both fixed in this release: the About screen said 2.0.0, and the
+  touchscreen's own settings were left behind. The fixes were checked on the
+  release files and the settings fix tested on its own; this exact release
+  has not been through a USB install.)*
 
 - **The FlashForge drying box (VDS) works with Strata.** When the VDS is
   plugged in, Klipper finds it and keeps reading both chambers every 2
@@ -36,7 +42,14 @@ calibration and settings across by itself.
   for 8 hours, PETG 65 °C, TPU 70 °C for 12 hours and so on). A temperature
   above a material's safe maximum is refused. You can change a preset or add
   your own in `printer.cfg`. `VDS_STATUS` and `VDS_PRESETS` show what it is
-  doing and the preset list. `VDS_FIRMWARE_UPDATE` puts FlashForge's VDS
+  doing and the preset list. `VDS_SOUND ENABLE=0` turns off the tune the VDS
+  plays when drying finishes (`ENABLE=1` turns it back on); the VDS keeps
+  the setting itself. The touchscreen gets a VDS button on the left, shown
+  only while a VDS is plugged in. It shows each chamber's state, humidity,
+  temperature, time left and any fault, with Start (pick a material, then
+  change its temperature and time if you want), Dry both, Pause, Resume, Stop, Keep dry, the VDS
+  firmware version with Update, and a Sound switch for the end-of-drying
+  tune. `VDS_FIRMWARE_UPDATE` puts FlashForge's VDS
   firmware (V1.0.5) on a dryer running an older version, using FlashForge's
   own update steps. It refuses while a print is running or a chamber is
   drying. The firmware file comes in the board firmware package, so it needs
@@ -44,7 +57,9 @@ calibration and settings across by itself.
   with the start check, pause, resume, stop and keep dry on chamber A,
   chamber B and both together, and a VDS updated from V1.0.3 to V1.0.5 with
   the same update steps, then `VDS_FIRMWARE_UPDATE FORCE=1` put V1.0.5 back
-  on it from Klipper in about 20 seconds with no faults.)*
+  on it from Klipper in about 20 seconds with no faults. The VDS screen shown
+  on the printer with the VDS plugged in; the sound turned off from the
+  Sound switch, and no tune played when a drying run was stopped.)*
 
 - **R14: power-loss recovery.** While a print runs, the printer saves where
   it has got to about once a second. When the power comes back, the printer

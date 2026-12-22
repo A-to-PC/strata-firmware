@@ -360,14 +360,29 @@ if [ -n "$MODTAR" ]; then
         # directly -- so the same job has to happen here. settings.json.backup
         # rides along because Config::init falls back to it when the live file
         # is missing or has no config_version.
+        # filament_slot_overrides.json is not on HelixScreen's list but is the
+        # user's own (per-slot filament edits, written into config/).
         HELIX_USER_FILES="settings.json settings.json.backup helixscreen.env
-                          .disabled_services tool_spools.json crash_history.json"
+                          .disabled_services tool_spools.json crash_history.json
+                          user_filaments.json filament_slot_overrides.json
+                          .webcams_backup.json .camera_migrated .klipper_includes
+                          .k2cam_webcam_disabled .seeded_settings .platform_hook
+                          .nginx_webcam_accesslog .nginx_remote_screen
+                          .remote_screen_route"
+        # The first install after the rename has no $MODDIR yet: the screen's
+        # settings are still in the old program folder, /usr/data/anvil.
+        HELIX_FROM=$MODDIR/helixscreen/config
+        if [ ! -f $HELIX_FROM/settings.json ] \
+           && [ -f /usr/data/anvil/helixscreen/config/settings.json ]; then
+            HELIX_FROM=/usr/data/anvil/helixscreen/config
+            echo "helixscreen: settings taken from the old $HELIX_FROM"
+        fi
         HELIX_KEEP=/tmp/strata-helix-keep
         rm -rf $HELIX_KEEP
         for f in $HELIX_USER_FILES; do
-            [ -f $MODDIR/helixscreen/config/$f ] || continue
+            [ -f $HELIX_FROM/$f ] || continue
             mkdir -p $HELIX_KEEP
-            cp -f $MODDIR/helixscreen/config/$f $HELIX_KEEP/$f
+            cp -f $HELIX_FROM/$f $HELIX_KEEP/$f
         done
         # Releases before 2026-09-27 put the factory-calibration import marker
         # inside $MODDIR. That made it an install artifact, so the wipe below

@@ -12,7 +12,7 @@ stick the same way a FlashForge update does: no opening the case, no
 soldering, no computer skills needed to get started.
 
 **[Download from the Releases page](https://github.com/A-to-PC/strata-firmware/releases)**
-— one file for the Creator 5, one for the Creator 5 Pro.
+: one file for the Creator 5, one for the Creator 5 Pro.
 
 ## Every feature at a glance
 
@@ -130,10 +130,12 @@ with **Prime length**. It is off out of the box.
   whether to carry on. Resume works out where the nozzle really stopped and
   prints on from there, with the print time and filament used put back.
   Tested with two real power cuts.
-- **The FlashForge drying box (VDS)**, from Mainsail or Fluidd: pick a
+- **The FlashForge drying box (VDS)**, from its own touchscreen button
+  (shown only while a VDS is plugged in), Mainsail or Fluidd: pick a
   material and it dries at the right temperature for the right time, on
-  either chamber or both. Pause, resume, stop and keep dry work too, and
-  Strata can update the dryer's own firmware. FlashForge's 25 drying presets
+  either chamber or both. Pause, resume, stop and keep dry work too, the
+  end-of-drying tune can be turned off, and Strata can update the dryer's
+  own firmware. FlashForge's 25 drying presets
   are built in, and you can change them or add your own.
 - **Fans that look after themselves.** The mainboard fan is always on at a
   quiet 30% and speeds up when the board gets warm. The intake and filtered
