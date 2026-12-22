@@ -23,9 +23,10 @@ both printer models or through every real-world workflow.
   drying. The firmware file comes in the board firmware package, so it needs
   the USB install. *(Tested with a VDS on a Creator 5 Pro, 22/12/2026: start
   with the start check, pause, resume, stop and keep dry on chamber A, and a
-  VDS updated from V1.0.3 to V1.0.5 with the same update steps. Chamber B,
-  both chambers together, and `VDS_FIRMWARE_UPDATE` itself have not run on a
-  VDS yet.)*
+  VDS updated from V1.0.3 to V1.0.5 with the same update steps, then
+  `VDS_FIRMWARE_UPDATE FORCE=1` put V1.0.5 back on it from Klipper in about
+  20 seconds with no faults. Chamber B and both chambers together have not
+  run on a VDS yet.)*
 
 - **R14: power-loss recovery.** While a print runs, the printer saves where
   it has got to about once a second. When the power comes back, the printer

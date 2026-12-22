@@ -46,5 +46,5 @@ resumed with no layer shift. Known limits are in the [changelog](../CHANGELOG.md
 
 ¶ New. Tested with a VDS on a Creator 5 Pro: drying start, pause, resume,
 stop and keep dry on one chamber, and a firmware update from V1.0.3 to V1.0.5
-using the same steps. The other chamber, both together, and the update
-command itself have not run on a VDS yet.
+using the same steps, then the update command from Klipper. The other
+chamber and both together have not run on a VDS yet.
