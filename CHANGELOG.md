@@ -4,7 +4,26 @@ All notable Strata Firmware (formerly No Purge Firmware) changes are recorded he
 feature can be implemented and replica-tested without yet being validated on
 both printer models or through every real-world workflow.
 
-## [Unreleased] - feed-only
+## [3.0.0] - not released yet
+
+**If you installed 2.0.0 or older, do a full USB install of this version. New
+users start here.** 3.0.0 gives the firmware's folders and packages the
+Strata name in place of its old working name, and a network update cannot
+carry a printer across that. A printer left on 2.0.0 or older keeps working
+as it is, but gets no more updates. The USB install moves your printer.cfg,
+calibration and settings across by itself.
+
+3.0.0 also carries everything below, including the feed releases since 2.0.0
+(R11 to R14), so a USB install starts fully up to date.
+
+- **The firmware's folders and packages are now named Strata.** On the
+  printer the firmware lives in `/usr/data/strata` and your own files in
+  `/usr/data/strata-data` (the password file on the USB stick is now
+  `strata-password.txt`). The packages are `strata-core`, `strata-klipper` and
+  so on. The installer moves your old settings folder to the new name once;
+  the old program folder is left on the printer and nothing uses it. Your
+  SSH password stays the same. *(Static tests; not yet installed on a
+  printer.)*
 
 - **The FlashForge drying box (VDS) works with Strata.** When the VDS is
   plugged in, Klipper finds it and keeps reading both chambers every 2

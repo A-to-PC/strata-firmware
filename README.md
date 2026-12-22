@@ -275,6 +275,10 @@ with it:
 
 ## Get it
 
+**Installed 2.0.0 or older? Do a full USB install of 3.0.0.** A network
+update cannot carry a printer across to it. Your printer.cfg, calibration and
+settings come with you. New users start here too.
+
 **Pick the file for your model.** The two are not interchangeable, and the
 printer refuses the wrong one. Your model is in Settings → About.
 
