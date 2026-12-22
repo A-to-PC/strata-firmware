@@ -253,7 +253,7 @@ with it:
 - FlashForge's apps (FlashPrint, FlashForge Studio, the mobile app and the
   cloud) no longer connect. You use the touchscreen, your browser or your
   slicer instead.
-- Power-loss recovery and FlashForge's timelapse are not included.
+- FlashForge's timelapse is not included.
 - FlashForge firmware updates no longer apply. You get Strata's updates
   instead.
 

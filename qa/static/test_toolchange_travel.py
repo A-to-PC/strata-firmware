@@ -95,7 +95,8 @@ def travel(monkeypatch):
     monkeypatch.setattr(tc, "_set_tool_frame", lambda tool: None)
     monkeypatch.setattr(tc, "_arm_runout", lambda tool: None)
     monkeypatch.setattr(tc, "_release",
-                        lambda tool: tc.log.append("release T%d" % tool))
+                        lambda tool, next_tool=None:
+                        tc.log.append("release T%d" % tool))
 
     def grab(tool):
         # The real _grab calls this between the lock and the withdraw.

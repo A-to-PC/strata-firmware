@@ -66,6 +66,8 @@ motor_mode: {'production' if args.lock_time is None else 'fixed'}
 geometry_source: {'override calibration' if args.overrides else 'synthetic calibration fixture'}
 [force_move]
 enable_force_move: True
+[gcode_arcs]
+resolution: {base.get('gcode_arcs', 'resolution')}
 [virtual_sdcard]
 path: {output}
 [pause_resume]
@@ -123,6 +125,11 @@ moonraker_host: http://127.0.0.1
 moonraker_port: {port}
 [delayed_gcode _FF_AFC_PREP]
 initial_duration: 0
+# ff-afc.cfg reads the resume reheat queue (ff-print-macros.cfg, not loaded
+# here): nothing waits to reheat in a desktop run.
+[gcode_macro _FF_RESUME_REHEAT]
+variable_queue: []
+gcode:
 [ff_toolchange]
 contact_speed: {args.contact_speed}
 withdrawal_speed: {args.withdrawal_speed}

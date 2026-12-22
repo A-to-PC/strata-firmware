@@ -481,6 +481,25 @@ class Creator5Sim:
                 return i
         return None
 
+    # The grab sensor is a contact plate: pressed 6.3-7.3 mm before full seat
+    # (measured per dock on the printer, 13/12/2026). The shallowest is used.
+    GRAB_PRESS_DEPTH = 6.3
+
+    def near(self, tool):
+        x, y, *_ = self.toolhead.get_position()
+        dx, dy = self.tc._dock(tool)
+        return abs(y - dy) < .05 and dx - self.GRAB_PRESS_DEPTH <= x < dx + .05
+
+    def pressed_long_ago(self, name, value):
+        if not value or name not in self.tc.grab_sensors:
+            return False
+        tool = self.tc.grab_sensors.index(name)
+        if not self.near(tool):
+            return False
+        x = self.toolhead.get_position()[0]
+        lead = self.sensor_delay * self.tc.contact_speed
+        return x >= self.tc._dock(tool)[0] - self.GRAB_PRESS_DEPTH + lead
+
     def update_physical(self):
         contact = self.contact()
         if self.mounted is not None:
@@ -495,11 +514,15 @@ class Creator5Sim:
                 value = False
         else:
             tool = self.tc.grab_sensors.index(name)
-            value = self.mounted == tool or (self.contact() == tool and self.docked[tool])
+            value = self.mounted == tool or (self.near(tool) and self.docked[tool])
             if tool == self.fail_grab:
                 value = False
         now = self.time()
         old, changed = self.readings.get(name, (value, now))
+        if value != old and self.pressed_long_ago(name, value):
+            # The plate went down on the way in, at least sensor_delay of
+            # contact travel before here: the host already sees it.
+            old = value
         if value != old:
             # Physical transitions take a configurable time to reach the host.
             pending = self.readings.get(name + ':pending')

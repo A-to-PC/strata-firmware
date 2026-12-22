@@ -16,6 +16,7 @@
 
 import contextlib
 import logging
+import math
 import sys
 
 EXTRUDER_COUNT = 4
@@ -29,6 +30,9 @@ BACKOFF_WAIT = 0.100        # usleep(100000)
 LOCATION_TIMEOUT = 20 * POLL_INTERVAL   # dock prechecks, 0x14 tries
 SEAT_TIMEOUT = 20 * POLL_INTERVAL       # sensor gates inside an attempt
 VERIFY_TIMEOUT = 20 * POLL_INTERVAL     # post-sequence verification
+PRECISE_WAIT_MARGIN = 0.002             # s past the motion's end (speed-up f)
+FLOW_POLL = 0.005                       # s between sensor reads on the move (g)
+RAMP_LEAD = 0.05                        # s the host must be ahead of stage 1's end (h)
 GRAB_ATTEMPTS = 3
 RELEASE_ATTEMPTS = 3
 RELEASE_RETRIES = 3         # MOTOR_RELEASE sends per attempt (fail on 3rd)
@@ -420,6 +424,11 @@ class FFToolchange:
         self.grab2_macro = config.get('grab2_macro', 'MOTOR_GRAB2')
         self.release_macro = config.get('release_macro', 'MOTOR_RELEASE')
         self.stop_macro = config.get('stop_macro', 'MOTOR_STOP')
+        # The lock's open switch, as QUERY_ENDSTOPS names it (FF's
+        # printer.motor.cfg: [manual_stepper gear_stepper] endstop_pin
+        # !eboard:PC15). TRIGGERED = the cam on its fully open stop.
+        self.gear_endstop = config.get('gear_endstop',
+                                       'manual_stepper gear_stepper')
         # firmwareExe auto-homes in doGrabExtruderLatest when not homed, but
         # there the user is standing at the touchscreen. A remote T<n> that
         # silently starts G28 can crash into whatever is on the bed, so the
@@ -474,7 +483,7 @@ class FFToolchange:
                                             self._handle_sync_print_time)
 
     def _read_change_options(self, config):
-        """The timing log and the three speed-ups (needs fast_feed)."""
+        """The timing log and the speed-ups (needs fast_feed)."""
         # One line per change in klippy.log and the console: "dock+pickup"
         # from arriving in the X=x_safe lane at the first dock to the pickup verified, with
         # the trip from the print and the trip back to it reported apart. It
@@ -504,6 +513,93 @@ class FFToolchange:
             'bed_in_speed', 80. if fast else 0., minval=0.,
             maxval=self.fast_feed / 60.)
         self.bed_in_accel = config.getfloat('bed_in_accel', 8000., minval=0.)
+        # Dock speed patch (21/12/2026, not yet run on a printer). Three more,
+        # under fast_change like the three above. None changes the order of
+        # anything, the sensor gates, the lock strokes or the lock currents.
+        # (d) No host stop inside the lock: lock stage 1, the bed-in and lock
+        # stage 2 go to the motion queue back to back. Each MANUAL_STEPPER
+        # is scheduled on the same print clock as the head's moves (SYNC=1
+        # holds the head until the stroke ends), so the bed-in still starts
+        # when stage 1 ends and stage 2 when the bed-in ends; what goes is
+        # the host waiting for each, then the restart delay after it. The
+        # hold-current timer (FF_MOTOR_GRAB2's LOW_VREF, started when the
+        # macro is sent) is moved to lock_hold_delay after stage 2 really
+        # ends, as it is today.
+        self.lock_without_stops = config.getboolean(
+            'lock_without_stops', fast)
+        self.lock_hold_delay = config.getfloat(
+            'lock_hold_delay', 0.08, minval=0.)
+        self.hold_current_timer = config.get('hold_current_timer', 'LOW_VREF')
+        # (e) After the depth check stop 5 mm out, the pickup seat runs in
+        # at accel_move to contact_speed and brakes at contact_accel from
+        # contact_speed^2 / (2 * contact_accel) out: the release seat's own
+        # profile. Today it starts from standstill at contact_accel.
+        self.seat_run_in = config.getboolean('seat_run_in', fast)
+        # (f) A wait for the motion queue ends when the motion does. Klipper's
+        # own wait looks every 0.1 s, so each stop waited 0-0.1 s more.
+        self.precise_wait = config.getboolean('precise_wait', fast)
+        # (g) One movement per section (Jason, 22/12/2026: "there only needs
+        # to be one stop, lock or unlock, the rest are approach or
+        # departure"; "each section of dock/pickup needs a smoother
+        # transition not a stop and handover"). Every sensor check is kept
+        # and read while the head moves, timed on the print clock, instead of
+        # stopping the head to read it:
+        #   pickup depth check   read as the head passes the depth point; the
+        #                        lock is queued only if it passed, to start
+        #                        the moment the seat ends
+        #   pickup out of dock   read during lock stage 2 (the dock switch
+        #                        frees during the lock, measured 22/12); the
+        #                        move out is queued before stage 2 ends
+        #   release seated       may pass on the way in; the unlock still
+        #                        starts only when the seat has ended
+        #   release left behind  read on the way out to the next dock's lane
+        #                        (X <= x_safe); the approach into the next
+        #                        dock is queued only once it has passed
+        # A check that fails stops as before. No wait at the print before a
+        # change. Needs the real toolhead (print clock); without it, or with
+        # this off, the stop-and-read sequence above runs.
+        self.flow_change = config.getboolean('flow_change', fast)
+        # How long after the head passes a check point the switch is read:
+        # the switch report has to reach the host.
+        self.flow_read_delay = config.getfloat(
+            'flow_read_delay', 0.02, minval=0., maxval=0.2)
+        # Lock stage 2 on the way out (with flow_change). Jason, 22/12/2026:
+        # "pick up lock, pull off magnets 2nd lock as it moves to plate".
+        # Stage 1 at the seat, the bed-in pull, then the stage 2 tighten
+        # (grab2_macro SYNC=0) runs on the gear's own clock while the head
+        # travels; the head no longer stands at the bed-in point for it. The
+        # next unlock cannot start before it ends (manual_stepper syncs the
+        # toolhead to the gear on its next command). Needs the gear stepper
+        # (lock_stepper) to time the stroke; without it, stage 2 holds the
+        # head as before.
+        self.lock_in_motion = config.getboolean(
+            'lock_in_motion', self.flow_change)
+        self.lock_stepper = config.get('lock_stepper', 'gear_stepper')
+        # (h) The pickup pull-off ramps up to travel speed, no step and no
+        # stop (Jason, 22/12/2026: "half those distances and ramp the speed
+        # up from half to make it look seemless"; "what I meant by ramp is a
+        # gradual incline from current to next speed in trandsition so the
+        # tool change looks natural not jerky and paused"; "I did not mean up
+        # the speed for all"; "so on pick up, it travel after stage 2 at
+        # XXmm/s, have that ramp from XX to XX to better match the
+        # transistion speed"). The pickup only: the seats and the release
+        # are unchanged. The bed-in's first half (next to the dock) at
+        # bed_in_speed, then the speed climbs to travel speed in ramp_steps
+        # moves, each at twice the accel of the one before up to accel_move
+        # (_pull_ramp), into the way out. Lock stage 2 is queued on the
+        # gear's own clock as stage 1 ends, timed to start no sooner than
+        # the head is lock_bed_distance out (where it starts today), so the
+        # head no longer stops to hand it over. lock2_move/speed/accel and
+        # lock2_current are that stroke and its current: FF_MOTOR_GRAB2's,
+        # which this path does not send. Needs flow_change, lock_in_motion
+        # and fast_exit_after_lock. Off: the pull-off as before.
+        self.ramp_transitions = config.getboolean(
+            'ramp_transitions', self.flow_change)
+        self.ramp_steps = config.getint('ramp_steps', 3, minval=1, maxval=8)
+        self.lock2_move = config.getfloat('lock2_move', 0.03, above=0.)
+        self.lock2_speed = config.getfloat('lock2_speed', 0.02, above=0.)
+        self.lock2_accel = config.getfloat('lock2_accel', 1.0, above=0.)
+        self.lock2_current = config.get('lock2_current', 'VREF_SET')
         self._marks = None
         self._return_pending = None
         self._start_delay_pending = False
@@ -710,10 +806,126 @@ class FFToolchange:
 
     def _wait_moves(self):
         # Equivalent of the app's M400 before sampling sensors.
-        self.printer.lookup_object('toolhead').wait_moves()
+        toolhead = self.printer.lookup_object('toolhead')
+        if getattr(self, 'precise_wait', False):
+            self._wait_motion_end(toolhead)
+        toolhead.wait_moves()
+
+    def _wait_motion_end(self, toolhead):
+        """Sleep until the MCU clock passes the end of the queued motion
+        (speed-up f). toolhead.wait_moves() then finds it done and returns
+        at once; without the toolhead internals this does nothing and
+        wait_moves() waits its own way."""
+        flush = getattr(toolhead, '_flush_lookahead', None)
+        mcu = getattr(toolhead, 'mcu', None)
+        if (flush is None or mcu is None
+                or not getattr(toolhead, 'can_pause', True)):
+            # can_pause is False writing to a file (no MCU to wait for):
+            # wait_moves() returns at once there too.
+            return
+        flush()
+        end = toolhead.print_time
+        eventtime = self.reactor.monotonic()
+        while not self.printer.is_shutdown():
+            left = end - mcu.estimated_print_time(eventtime)
+            if left < 0.:
+                return
+            eventtime = self.reactor.pause(
+                eventtime + min(left + PRECISE_WAIT_MARGIN, 0.1))
 
     def _sleep(self, seconds):
         self.reactor.pause(self.reactor.monotonic() + seconds)
+
+    # ---------------- reading sensors on the move (speed-up g) ----------------
+
+    def _flow_ok(self):
+        """Speed-up g on, and a toolhead with a print clock to time reads on.
+        Writing to a file (can_pause False) or a stand-in toolhead without
+        get_last_move_time: the stop-and-read sequence."""
+        if not getattr(self, 'flow_change', False):
+            return False
+        if getattr(self, 'release_overlap', None) is not None:
+            return False
+        toolhead = self.printer.lookup_object('toolhead')
+        return (hasattr(toolhead, 'get_last_move_time')
+                and getattr(toolhead, 'mcu', None) is not None
+                and getattr(toolhead, 'can_pause', True))
+
+    def _queue_end(self):
+        """Hand the queued moves to the planner and return the print time
+        they end at. The last one ends stopped, so call it only where the
+        head stops anyway (a seat, a lock) or nothing else can follow yet."""
+        return self.printer.lookup_object('toolhead').get_last_move_time()
+
+    def _print_now(self):
+        toolhead = self.printer.lookup_object('toolhead')
+        return toolhead.mcu.estimated_print_time(self.reactor.monotonic())
+
+    def _read_when(self, check, start, end):
+        """Read check() while the head moves: from print time `start` until
+        it is true, giving up once print time `end` has passed. Nothing is
+        waited on but the clock -- queued motion keeps running."""
+        toolhead = self.printer.lookup_object('toolhead')
+        eventtime = self.reactor.monotonic()
+        while True:
+            if self.printer.is_shutdown():
+                raise FFToolchangeError(
+                    "printer shut down while reading a toolchange sensor")
+            now = toolhead.mcu.estimated_print_time(eventtime)
+            if now >= start:
+                if check():
+                    return True
+                if now >= end:
+                    return False
+                wait = FLOW_POLL
+            else:
+                wait = min(start - now, 0.1)
+            eventtime = self.reactor.pause(eventtime + max(wait, 0.001))
+
+    def _lock_gear(self):
+        """The lock's manual stepper, when its stroke end can be read
+        (next_cmd_time, the end of its last queued move on the print clock;
+        read directly, because its get_last_move_time would make the head
+        wait for the stroke). None: stage 2 holds the head as before."""
+        gear = self.printer.lookup_object(
+            'manual_stepper %s' % getattr(self, 'lock_stepper', 'gear_stepper'),
+            None)
+        if gear is None or not isinstance(
+                getattr(gear, 'next_cmd_time', None), float):
+            return None
+        return gear
+
+    def _cancel_hold_current(self):
+        """Lock stage 2 on the way out leaves its hold-current drop pending
+        for after the stroke; it must never land inside the next unlock (a
+        release at hold current misses its endstop). The release macro sets
+        its own after the unlock."""
+        name = 'delayed_gcode %s' % self.hold_current_timer
+        if self.printer.lookup_object(name, None) is not None:
+            self._run('UPDATE_DELAYED_GCODE ID=%s DURATION=0'
+                      % self.hold_current_timer)
+
+    def _realign_hold_current(self, end=None):
+        """Speed-up d: FF_MOTOR_GRAB2 starts its hold-current timer when it is
+        sent, timed for stage 2 starting then. With no stop before it, stage
+        2 starts later (stage 1 and the bed-in are still queued ahead), so
+        the timer is set again to end lock_hold_delay after stage 2 does --
+        never inside the tighten. Nothing is done without that timer.
+        end: the stroke's end on the print clock when it is not the head's
+        (stage 2 on the way out)."""
+        name = 'delayed_gcode %s' % self.hold_current_timer
+        if self.printer.lookup_object(name, None) is None:
+            return
+        toolhead = self.printer.lookup_object('toolhead')
+        if end is None:
+            end = getattr(toolhead, 'print_time', None)
+        mcu = getattr(toolhead, 'mcu', None)
+        if end is None or mcu is None:
+            return
+        left = end - mcu.estimated_print_time(self.reactor.monotonic())
+        self._run('UPDATE_DELAYED_GCODE ID=%s DURATION=%.3f'
+                  % (self.hold_current_timer,
+                     max(0., left) + self.lock_hold_delay))
 
     def _poll_until(self, check, timeout):
         """Wait for check() to go true, sampling every POLL_INTERVAL.
@@ -764,14 +976,20 @@ class FFToolchange:
         else:
             marks.setdefault(name, self._print_clock_now(toolhead))
 
+    def _mark_at(self, name, print_time):
+        """A mark at a print time already known (speed-up g)."""
+        if self._marks is not None:
+            self._marks.setdefault(name, print_time)
+
     # Phase names, in order; each is reported as the time since the one
     # before it that this change reached.
     TIMING_PHASES = (('seated', 'seat'), ('unlocked', 'unlocked'),
                      ('at_mount', 'at mount'), ('locked', 'locked'),
                      ('verified', 'verified'))
 
-    def _timing_line(self, current, tool):
-        marks = self._marks
+    def _timing_line(self, current, tool, marks=None):
+        if marks is None:
+            marks = self._marks
         if not marks or 'lane' not in marks or 'verified' not in marks:
             return None
         label = "Tool change %s->T%d" % (
@@ -785,27 +1003,63 @@ class FFToolchange:
             label, marks['verified'] - marks['lane'], ", ".join(parts))
         if 'start' in marks:
             line += "; from print %.2fs" % (marks['lane'] - marks['start'])
+        if 'lock_done' in marks and 'locked' not in marks:
+            # Stage 2 on the way out: the lock finishes after the head is out.
+            line += "; lock done %+.2fs" % (marks['lock_done']
+                                            - marks['verified'])
         return label, line
 
     def _log_change_timing(self, current, tool):
-        result = self._timing_line(current, tool)
+        marks = self._marks
+        if marks is None:
+            return
+        if 'verified' not in marks:
+            # Speed-up g: 'verified' is the head out at x_safe, a move still
+            # in the lookahead when the change returns (the move after it is
+            # the caller's). Logged once that move is planned.
+            toolhead = self.printer.lookup_object('toolhead')
+            lookahead = getattr(toolhead, 'lookahead', None)
+            if lookahead is not None and lookahead.get_last() is not None:
+                toolhead.register_lookahead_callback(
+                    lambda print_time: self._emit_change_timing(
+                        marks, current, tool))
+                # The trip back is timed from 'verified' when it is known.
+                self._return_pending = (None, marks, current, tool)
+                return
+        self._emit_change_timing(marks, current, tool)
+        result = self._timing_line(current, tool, marks)
+        if result is not None:
+            # The trip back is AFC's restore_pos, after SELECT_TOOL returns:
+            # timed from the pickup verified to the end of that move.
+            self._return_pending = (result[0], marks, current, tool)
+
+    def _emit_change_timing(self, marks, current, tool):
+        result = self._timing_line(current, tool, marks)
         if result is None:
             return
         label, line = result
         logging.info("ff_toolchange: %s", line)
+        # Every mark, for working out where a change spends its time (log
+        # only): seconds after arriving in the first dock lane.
+        lane = marks['lane']
+        logging.info("ff_toolchange: %s marks: %s", label, ", ".join(
+            "%s %.3f" % (name, at - lane) for name, at in
+            sorted(marks.items(), key=lambda kv: kv[1])))
         self.gcode.respond_info(line)
-        # The trip back is AFC's restore_pos, after SELECT_TOOL returns:
-        # timed from the pickup verified to the end of that move.
-        self._return_pending = (label, self._marks['verified'])
 
     def _time_return(self):
         pending = getattr(self, '_return_pending', None)
         self._return_pending = None
         if pending is None:
             return
-        label, verified = pending
+        _label, marks, current, tool = pending
 
         def report(print_time):
+            result = self._timing_line(current, tool, marks)
+            if result is None:
+                return
+            label = result[0]
+            verified = marks['verified']
             line = "%s: back to print %.2fs" % (label, print_time - verified)
             logging.info("ff_toolchange: %s", line)
             self.gcode.respond_info(line)
@@ -1107,9 +1361,46 @@ class FFToolchange:
             self._run('SET_VELOCITY_LIMIT ACCEL=%d MINIMUM_CRUISE_RATIO=%.17g'
                       % (self.accel_move, ratio))
 
-    def _soft_seat(self, dock_x, on_brake=None, depth_check=None):
+    def _flow_seat(self, dock_x):
+        """Speed-up g pickup seat: one movement from the dock lane into the
+        seat, braking from travel to contact_speed at the depth point, then
+        contact_speed in and contact_accel braking to dock_x. The grab plate
+        is read as the head passes the depth point (+ flow_read_delay).
+        Returns (depth check passed, print time the seat ends). The seat runs
+        to dock_x either way; nothing locks unless the check passed."""
+        th = self.printer.lookup_object('toolhead')
+        ease_x = dock_x - self._seating_ease_distance()
+        exit_x = min(self._contact_exit(dock_x), ease_x)
+        at = {}
+        with self._contact_profile():
+            current_x = th.get_position()[0]
+            if current_x > exit_x:
+                # Retry starts at the seated position: back out gently.
+                self._run('SET_VELOCITY_LIMIT ACCEL=%.3f' % self.contact_accel)
+                self._run('G1 X%.6f F%.3f' % (exit_x, self.withdrawal_speed * 60.))
+            elif current_x < exit_x - 1e-6:
+                self._run('SET_VELOCITY_LIMIT ACCEL=%d' % self.accel_move)
+                self._run('G1 X%.6f F%d' % (exit_x, self.fast_feed))
+            if exit_x < ease_x - 1e-6:
+                self._run('SET_VELOCITY_LIMIT ACCEL=%d' % self.accel_move)
+                self._run('G1 X%.6f F%.3f' % (ease_x, self.contact_speed * 60.))
+            # The depth point: the end of the move above, on the print clock.
+            th.register_lookahead_callback(
+                lambda print_time: at.setdefault('depth', print_time))
+            self._run('SET_VELOCITY_LIMIT ACCEL=%.3f' % self.contact_accel)
+            self._run('G1 X%.6f F%.3f' % (dock_x, self.contact_speed * 60.))
+            seat_end = self._queue_end()
+        read_at = at.get('depth', seat_end) + self.flow_read_delay
+        passed = self._read_when(self._grab_sensor, read_at, read_at)
+        if not passed:
+            logging.info("ff_toolchange: depth check read on the move: grab"
+                         " sensor not pressed at the depth point")
+        return passed, seat_end
+
+    def _soft_seat(self, dock_x, on_brake=None, depth_check=None, wait=True):
         """Returns False only when depth_check is given and fails at the
-        contact boundary; True otherwise (the seat then ran to dock_x)."""
+        contact boundary; True otherwise (the seat then ran to dock_x).
+        wait=False leaves the seat queued (speed-up g reads on the move)."""
         th = self.printer.lookup_object('toolhead')
         ease_x = dock_x - self._seating_ease_distance()
         exit_x = min(self._contact_exit(dock_x), ease_x)
@@ -1139,13 +1430,22 @@ class FFToolchange:
                 self._wait_moves()
                 if not depth_check():
                     return False
+            brake_x = dock_x - self.contact_speed ** 2 / (2. * self.contact_accel)
+            if (depth_check is not None and getattr(self, 'seat_run_in', False)
+                    and brake_x > th.get_position()[0] + 1e-6):
+                # Speed-up e: from the stop, up to contact_speed at travel
+                # accel, then the same braking as the release seat.
+                self._run('SET_VELOCITY_LIMIT ACCEL=%d' % self.accel_move)
+                self._run('G1 X%.6f F%.3f'
+                          % (brake_x, self.contact_speed * 60.))
             self._run('SET_VELOCITY_LIMIT ACCEL=%.3f' % self.contact_accel)
             if on_brake is not None:
                 th.register_lookahead_callback(on_brake)
             # Keep the contact speed through the ease boundary. Only the
             # acceleration limit changes; braking stops us at the endpoint.
             self._run('G1 X%.6f F%.3f' % (dock_x, self.contact_speed * 60.))
-            self._wait_moves()
+            if wait:
+                self._wait_moves()
         return True
 
     def _fast_withdraw(self, target_x):
@@ -1184,11 +1484,14 @@ class FFToolchange:
                 self._run('G1 X%.6f F%.3f'
                           % (target_x, self.withdrawal_speed * 60.))
 
-    def _bed_in(self, dock_x):
+    def _bed_in(self, dock_x, ramp=False):
         """Draw a just-caught tool lock_bed_distance out of the dock so the
         ball is pulled up into the cam's catch before grab2 tightens. A gentle
         contact move (it crosses the rubber), braked to a stop. No-op when
-        lock_bed_distance is 0, which restores locking fully seated."""
+        lock_bed_distance is 0, which restores locking fully seated.
+        ramp (speed-up h): the first half at bed_in_speed, then the speed
+        climbs gradually to travel speed (_pull_ramp) into the way out
+        queued after it."""
         if not self.lock_bed_distance:
             return
         bed_x = dock_x - self.lock_bed_distance
@@ -1205,8 +1508,107 @@ class FFToolchange:
             accel, speed = self.contact_accel, self.withdrawal_speed
         with self._contact_profile():
             self._run('SET_VELOCITY_LIMIT ACCEL=%.3f' % accel)
-            self._run('G1 X%.6f F%.3f' % (bed_x, speed * 60.))
-        self._wait_moves()
+            if ramp:
+                half_x = dock_x - self.lock_bed_distance / 2.
+                self._run('G1 X%.6f F%.3f' % (half_x, speed * 60.))
+                steps = self._pull_ramp(half_x, speed)
+                if steps is None:
+                    # No room for the steps: straight up at travel accel.
+                    steps = [(bed_x, self.fast_feed / 60., self.accel_move)]
+                for end_x, cap, step_accel in steps:
+                    self._run('SET_VELOCITY_LIMIT ACCEL=%.3f' % step_accel)
+                    self._run('G1 X%.6f F%.3f' % (end_x, cap * 60.))
+            else:
+                self._run('G1 X%.6f F%.3f' % (bed_x, speed * 60.))
+        if not (getattr(self, 'lock_without_stops', False)
+                or self._flow_ok()):
+            self._wait_moves()
+
+    def _pull_ramp(self, start_x, start_speed):
+        """Speed-up h: the climb from bed_in_speed to travel speed after the
+        pull-off's first half, as ramp_steps moves. Each step speeds up at
+        twice the accel of the one before, the last at half accel_move, so
+        the way out that follows (accel_move) is the next doubling; each
+        step's top speed is the same ratio up from the last, so the speed
+        rises gently, then faster.
+        Each move is only as long as its speed-up, so the head never cruises
+        or slows between them. Returns [(end_x, top speed mm/s, accel)], or
+        None when the climb would reach x_safe."""
+        n = self.ramp_steps
+        top = self.fast_feed / 60.
+        if n < 1 or start_speed >= top:
+            return None
+        ratio = (top / start_speed) ** (1. / (n + 1))
+        steps = []
+        x, v = start_x, start_speed
+        for k in range(n):
+            accel = self.accel_move / 2. ** (n - k)
+            cap = v * ratio
+            x -= (cap * cap - v * v) / (2. * accel)
+            steps.append((x, cap, accel))
+            v = cap
+        if x <= self.x_safe + 1.:
+            return None
+        return steps
+
+    def _ramp_pull_ok(self, gear):
+        """Speed-up h's pull-off applies: stage 2 on the way out, a bed-in at
+        bed_in_speed, travel speed out, no in-dock retract in between (it
+        would delay the pull), a gear whose stroke can be queued, and the
+        host ahead of the head (stage 1 still running), so the pull starts
+        the moment stage 1 ends, where its timing is reckoned from."""
+        if (gear is None or not getattr(self, 'ramp_transitions', False)
+                or not getattr(self, 'lock_in_motion', False)
+                or not self.fast_exit_after_lock or not self.bed_in_speed
+                or not self.lock_bed_distance or self.dock_retract
+                or not self._can_queue_stroke(gear)):
+            return False
+        return self._print_now() < gear.next_cmd_time - RAMP_LEAD
+
+    def _pull_time(self):
+        """Speed-up h: the longest the ramped bed-in can take to draw the
+        head lock_bed_distance out from a stop: its first half at
+        bed_in_speed, the second half as if it never sped up (it only gets
+        there sooner)."""
+        speed = self.bed_in_speed
+        accel = self.bed_in_accel or self.accel_move
+        half = self.lock_bed_distance / 2.
+        run_up = speed * speed / (2. * accel)
+        if half <= run_up:
+            first = math.sqrt(2. * half / accel)
+        else:
+            first = speed / accel + (half - run_up) / speed
+        return first + half / speed
+
+    def _can_queue_stroke(self, gear):
+        toolhead = self.printer.lookup_object('toolhead')
+        return (all(hasattr(gear, name) for name in
+                    ('rail', 'trapq', 'trapq_append', 'trapq_finalize_moves'))
+                and hasattr(toolhead, 'note_mcu_movequeue_activity'))
+
+    def _queue_lock_stroke(self, gear, start):
+        """Speed-up h: lock stage 2 on the gear's own clock, starting at print
+        time `start`, without syncing the head to it (MANUAL_STEPPER would
+        make the head stop: its do_move ends the lookahead first). The same
+        trapezoid as manual_stepper's do_move. Returns the stroke's end; the
+        next MANUAL_STEPPER on the gear (the unlock) waits for it."""
+        dist, speed, accel = self.lock2_move, self.lock2_speed, self.lock2_accel
+        axis_r = 1. if dist >= 0. else -1.
+        dist = abs(dist)
+        if dist * accel < speed * speed:
+            speed = math.sqrt(dist * accel)
+        accel_t = speed / accel
+        cruise_t = (dist - accel_t * speed) / speed
+        start = max(start, gear.next_cmd_time)
+        cp = gear.rail.get_commanded_position()
+        gear.trapq_append(gear.trapq, start, accel_t, cruise_t, accel_t,
+                          cp, 0., 0., axis_r, 0., 0., 0., speed, accel)
+        end = start + accel_t + cruise_t + accel_t
+        gear.next_cmd_time = end
+        gear.rail.generate_steps(end)
+        gear.trapq_finalize_moves(gear.trapq, end + 99999.9, end + 99999.9)
+        self.printer.lookup_object('toolhead').note_mcu_movequeue_activity(end)
+        return end
 
     def _afc_will_restore(self):
         """Is this change one AFC saved a position for and will move back
@@ -1288,8 +1690,11 @@ class FFToolchange:
         self._contact_exit(dock_x)
 
         # Precheck: the target must be detected in its dock (20 x 50 ms).
-        # No motion at all on failure.
-        self._wait_moves()
+        # No motion at all on failure. Speed-up g reads it without stopping
+        # first: a docked head's switch does not depend on the carriage.
+        flow = self._flow_ok()
+        if not flow:
+            self._wait_moves()
         if not self._poll_until(lambda: self._in_location(tool),
                                 LOCATION_TIMEOUT):
             raise FFToolchangeError(
@@ -1323,7 +1728,12 @@ class FFToolchange:
                 # is wrong (e.g. carriage drift under ff_pa's driver latch)
                 # or the dock is obstructed. One X/Y re-home gets one retry;
                 # after that it is an error, not a blind clamp.
-                if not self._soft_seat(dock_x, depth_check=self._grab_sensor):
+                if flow:
+                    depth_ok, seat_end = self._flow_seat(dock_x)
+                else:
+                    depth_ok = self._soft_seat(dock_x,
+                                               depth_check=self._grab_sensor)
+                if not depth_ok:
                     self._fast_withdraw(self._contact_exit(dock_x))
                     self._wait_moves()
                     if not rehomed:
@@ -1342,15 +1752,49 @@ class FFToolchange:
                         " after re-homing X Y -- dock obstructed or geometry"
                         " wrong; refusing to lock at a fake depth (firmware"
                         " error E%04d)" % (tool, ERR_GRAB_VERIFY_BASE + tool))
-                self._wait_moves()
+                if flow:
+                    # The plate was pressed at the depth point, so it is
+                    # pressed at the seat: the lock is queued now and starts
+                    # the moment the seat ends -- the one stop.
+                    mounted = True
+                    self._mark_at('at_mount', seat_end)
+                else:
+                    self._wait_moves()
+                    # the app sleeps before its first poll
+                    # TODO: do we need this? only experiment can show that
+                    # self._sleep(POLL_INTERVAL)
+                    mounted = self._poll_until(self._grab_sensor, SEAT_TIMEOUT)
+                    if mounted:
+                        self._mark('at_mount')
 
-                # the app sleeps before its first poll
-                # TODO: do we need this? only experiment can show that
-                # self._sleep(POLL_INTERVAL)
-
-                if self._poll_until(self._grab_sensor, SEAT_TIMEOUT):
-                    self._mark('at_mount')
+                if mounted:
                     self._run(self.grab_macro)
+                    # FF_MOTOR_GRAB holds the head until stage 1 ends
+                    # (SYNC=1) but no longer waits for it on the host (the
+                    # M400 stock's STEPPER_LOCK ends with): that wait is here,
+                    # unless speed-up d (or g) leaves it to the motion queue.
+                    if not (getattr(self, 'lock_without_stops', False)
+                            or flow):
+                        self._wait_moves()
+                    self._mark('stage1', once=True)
+                    gear = self._lock_gear() if flow else None
+                    if self._ramp_pull_ok(gear):
+                        # Speed-up h: stage 2 queued on the gear's clock now,
+                        # to start once the head is lock_bed_distance out;
+                        # the pull-off ramps straight into the way out.
+                        self._run(self.lock2_current)
+                        bed_in_end = gear.next_cmd_time + self._pull_time()
+                        lock_done = self._queue_lock_stroke(gear, bed_in_end)
+                        self._bed_in(dock_x, ramp=True)
+                        self._mark('bed_in', once=True)
+                        self._realign_hold_current(lock_done)
+                        self._mark_at('lock_done', lock_done)
+                        self._run('ACTIVATE_EXTRUDER EXTRUDER=%s'
+                                  % self._extruder_name(tool))
+                        self._carried_withdraw(dock_x, self.x_safe)
+                        self._mark('verified')
+                        in_motion = True
+                        break
                     # Seated and locked: the one moment the new head can
                     # retract without drawing a string out of the dock.
                     self._retract_in_dock(tool)
@@ -1363,15 +1807,42 @@ class FFToolchange:
                     # below becomes a plain travel move. (Confirmed on-machine:
                     # the far docks only latch with this bed-in.)
                     self._bed_in(dock_x)
+                    self._mark('bed_in', once=True)
+                    if flow:
+                        bed_in_end = self._queue_end()
+                    gear = self._lock_gear() if flow else None
+                    if gear is not None and getattr(self, 'lock_in_motion',
+                                                    False):
+                        # Stage 2 on the way out: starts as the bed-in ends,
+                        # tightens while the head travels.
+                        self._run(self.grab2_macro + ' SYNC=0')
+                        lock_done = gear.next_cmd_time
+                        self._realign_hold_current(lock_done)
+                        self._mark_at('lock_done', lock_done)
+                        self._run('ACTIVATE_EXTRUDER EXTRUDER=%s'
+                                  % self._extruder_name(tool))
+                        self._carried_withdraw(dock_x, self.x_safe)
+                        self._mark('verified')
+                        in_motion = True
+                        break
+                    in_motion = False
                     self._run(self.grab2_macro)
+                    if getattr(self, 'lock_without_stops', False) or flow:
+                        self._realign_hold_current()
                     # grab2 runs SYNC=1: the macro returns only once the
                     # second lock stage has finished tightening, exactly as
                     # the app supervised it -- the head never leaves the
                     # bed-in stop with the cam still closing. lock_finish_wait
                     # adds a further hold on top if ever needed.
                     if self.lock_finish_wait:
-                        self._sleep(self.lock_finish_wait)
+                        if flow:
+                            self._run('G4 P%d' % round(
+                                self.lock_finish_wait * 1000.))
+                        else:
+                            self._sleep(self.lock_finish_wait)
                     self._mark('locked')
+                    if flow:
+                        lock_end = self._queue_end()
                     break
 
                 logging.info("ff_toolchange: grab attempt %d/%d for T%d"
@@ -1387,14 +1858,53 @@ class FFToolchange:
                     "grab sensor never activated for T%d after %d attempts"
                     % (tool, GRAB_ATTEMPTS))
 
+            def carried():
+                return (not self._in_location(tool)) and self._grab_sensor()
+
+            if flow and in_motion:
+                # The way out is queued; read "out of its dock and held" as
+                # it runs (the dock switch frees during the bed-in, measured
+                # 22/12/2026). Not read in time: stop and report, as the
+                # x_safe check always has.
+                if not self._read_when(
+                        carried, bed_in_end + self.flow_read_delay,
+                        bed_in_end + self.flow_read_delay + VERIFY_TIMEOUT):
+                    self._wait_moves()
+                    raise FFToolchangeError(
+                        "T%d pickup could not be verified: in_dock=%s"
+                        " grab_sensor=%s (firmware error E%04d)"
+                        % (tool, self._in_location(tool), self._grab_sensor(),
+                           ERR_GRAB_VERIFY_BASE + tool))
+                self._mark_at('out_checked', self._print_now())
+                self._set_tool_frame(tool)
+                self._arm_runout(tool)
+                return
+            if flow and self._read_when(
+                    carried, bed_in_end + self.flow_read_delay, lock_end):
+                # Speed-up g: the bed-in carried the head out of its dock
+                # (its switch frees during the lock, measured 22/12/2026) and
+                # it is held: verified during lock stage 2, so the move out
+                # is queued before the lock ends and runs on without a stop
+                # into whatever the caller queues next.
+                self._mark_at('out_checked', self._print_now())
+                self._run('ACTIVATE_EXTRUDER EXTRUDER=%s'
+                          % self._extruder_name(tool))
+                self._carried_withdraw(dock_x, self.x_safe)
+                # 'verified' stays the head out at x_safe, as before.
+                self._mark('verified')
+                self._set_tool_frame(tool)
+                self._arm_runout(tool)
+                return
+            if flow:
+                logging.info("ff_toolchange: T%d not read as out of its dock"
+                             " during the lock; checking at x_safe", tool)
+
             self._carried_withdraw(dock_x, self.x_safe)
             self._wait_moves()
 
             # Verify: the tool must have LEFT its dock and the grab sensor
             # must be engaged. (doGrabExtruderLatest: !inLocation && grab)
-            triggered = self._poll_until(
-                lambda: (not self._in_location(tool)) and self._grab_sensor(),
-                VERIFY_TIMEOUT)
+            triggered = self._poll_until(carried, VERIFY_TIMEOUT)
             if not triggered:
                 raise FFToolchangeError(
                     "T%d pickup could not be verified: in_dock=%s"
@@ -1417,8 +1927,12 @@ class FFToolchange:
 
     # ---------------- release ----------------
 
-    def _release(self, tool):
+    def _release(self, tool, next_tool=None):
         """Port of CommMgr::doReleaseExtruderLatest @0x7aa394.
+
+        next_tool: the head picked up after this one. With speed-up g the
+        way out runs on into that head's dock lane (X <= x_safe) while the
+        left-behind check is read.
 
         The app supervises the lock stepper by polling getManualStepperStatus
         (0 = no report yet, 1 = endstop triggered, 2 = move ended without
@@ -1442,8 +1956,11 @@ class FFToolchange:
         self._disarm_runout()
 
         # Precheck: this tool's dock must read EMPTY (the tool is on the
-        # carriage). 20 x 50 ms; no motion at all on failure.
-        self._wait_moves()
+        # carriage). 20 x 50 ms; no motion at all on failure. Speed-up g
+        # reads it without stopping first.
+        flow = self._flow_ok()
+        if not flow:
+            self._wait_moves()
         if not self._poll_until(lambda: not self._in_location(tool),
                                 LOCATION_TIMEOUT):
             raise FFToolchangeError(
@@ -1467,13 +1984,26 @@ class FFToolchange:
             for attempt in range(RELEASE_ATTEMPTS):
                 callback = (self.release_overlap.overlap_prepare(tool)
                             if self.release_overlap is not None else None)
-                self._soft_seat(dock_x, on_brake=callback)
-                self._wait_moves()
+                if flow:
+                    # Speed-up g: one movement in. The dock switch may read
+                    # seated before the seat ends; the unlock is queued
+                    # behind the seat either way, so it starts only once the
+                    # head is fully in -- the one stop.
+                    self._soft_seat(dock_x, wait=False)
+                    seat_end = self._queue_end()
+                    seated = self._read_when(
+                        lambda: self._in_location(tool), self._print_now(),
+                        seat_end + self.flow_read_delay + SEAT_TIMEOUT)
+                else:
+                    self._soft_seat(dock_x, on_brake=callback)
+                    self._wait_moves()
+                    # Endpoint confirmation remains mandatory before retreat.
+                    # The optional file-output experiment starts on supported
+                    # rail.
+                    seated = self._poll_until(lambda: self._in_location(tool),
+                                              SEAT_TIMEOUT)
 
-                # Endpoint confirmation remains mandatory before retreat.
-                # The optional file-output experiment starts on supported rail.
-                if not self._poll_until(lambda: self._in_location(tool),
-                                        SEAT_TIMEOUT):
+                if not seated:
                     if self.release_overlap is not None:
                         self.release_overlap.overlap_abort(tool)
                         raise FFToolchangeError(
@@ -1488,7 +2018,12 @@ class FFToolchange:
                     self.release_overlap.overlap_finish(tool)
                     break
 
-                self._mark('seated')
+                if flow:
+                    self._mark_at('seated', max(seat_end, self._print_now()))
+                else:
+                    self._mark('seated')
+                if flow and getattr(self, 'lock_in_motion', False):
+                    self._cancel_hold_current()
                 for _ in range(RELEASE_RETRIES):
                     try:
                         self._run(self.release_macro)
@@ -1514,18 +2049,35 @@ class FFToolchange:
                     "T%d release failed: %s (firmware error E%04d)"
                     % (tool, detail, ERR_RELEASE_FAILED_BASE + tool))
 
+            def left_behind():
+                return self._in_location(tool) and not self._grab_sensor()
+
             # Retreat happens only on success; on failure the app leaves the
             # carriage at the dock (and so do we -- the finally-clause only
             # de-energises and restores limits, it does not move).
             self._fast_withdraw(self.x_safe)
-            self._wait_moves()
-
-            # Verify: tool in its dock AND nothing held.
-            # (doReleaseExtruderLatest: inLocation && !grab)
-            triggered = self._poll_until(
-                lambda: self._in_location(tool) and not self._grab_sensor(),
-                VERIFY_TIMEOUT)
+            if flow:
+                # Speed-up g: on out into the next head's lane, all of it at
+                # X <= x_safe (the clear corridor), reading the check on the
+                # way. The approach into the next dock is queued by _grab
+                # only after this has passed: a head that came along stops
+                # in the corridor, never at the next dock.
+                if next_tool is not None:
+                    self._move_to_dock_y(self._dock(next_tool)[1])
+                out_end = self._queue_end()
+                triggered = self._read_when(
+                    left_behind, self._print_now(),
+                    out_end + self.flow_read_delay + VERIFY_TIMEOUT)
+                if triggered:
+                    self._mark_at('left_checked', self._print_now())
+            else:
+                self._wait_moves()
+                # Verify: tool in its dock AND nothing held.
+                # (doReleaseExtruderLatest: inLocation && !grab)
+                triggered = self._poll_until(left_behind, VERIFY_TIMEOUT)
             if not triggered:
+                if flow:
+                    self._wait_moves()
                 raise FFToolchangeError(
                     "state error after releasing T%d: in_dock=%s"
                     " grab_sensor=%s (firmware error E%04d)"
@@ -1545,7 +2097,10 @@ class FFToolchange:
         self._return_pending = None
         completed = False
         try:
-            self._wait_moves()
+            # Speed-up g: no stop at the print first; the sensors that say
+            # which head is on do not depend on the head moving.
+            if not self._flow_ok():
+                self._wait_moves()
             self._ensure_homed()
             # Strict derivation here: acting on a stale or ambiguous hint
             # would mean releasing the wrong tool -- moving to another tool's
@@ -1556,7 +2111,7 @@ class FFToolchange:
                 if self.log_timing:
                     self._marks = {}
                 if current >= 0:
-                    self._release(current)
+                    self._release(current, next_tool=tool)
                 # _grab activates the extruder and applies the tool offsets,
                 # as the app does inside doGrabExtruderLatest.
                 self._grab(tool)
@@ -1670,6 +2225,78 @@ class FFToolchange:
         if gcmd is not None:
             gcmd.respond_info("ff_toolchange: T%d offsets re-applied" % tool)
         return True
+
+    # ---------------- lock in place (power-loss resume) ----------------
+
+    def gear_open(self):
+        """The lock's open switch, read with no motion as QUERY_ENDSTOPS
+        does. True = the cam sits on its fully open stop (unlocked); False =
+        off it (locked or part-way); None = no such switch configured.
+        Measured 21/12/2026: T0 locked -> open; released in place ->
+        TRIGGERED at once, +1.5 s and +3.5 s."""
+        query = self.printer.lookup_object('query_endstops', None)
+        if query is None:
+            return None
+        for mcu_endstop, name in getattr(query, 'endstops', ()):
+            if name == self.gear_endstop:
+                toolhead = self.printer.lookup_object('toolhead')
+                return bool(mcu_endstop.query_endstop(
+                    toolhead.get_last_move_time()))
+        return None
+
+    def lock_in_place(self, drive=True):
+        """Lock the head that is on the carriage, where it is.
+
+        drive=False skips the two lock stages and only checks the head is
+        held (grab sensor + lock switch), then puts its frame on: for a head
+        already locked at power-on (Jason, 21/12/2026: "you can not drive a
+        cam further on next try unless 1st did not do the job").
+
+        Jason, 21/12/2026: "on resume it should be first and always first,
+        lock, if unable cancel resume and report unable to resume as tool
+        head is not seated". No release first: a fully released head falls
+        off the carriage (the bowden tube and cable push it), and a power cut
+        leaves the cam part-way, still holding. The two lock stages run from
+        wherever the cam sits; the cam cannot be driven past locked, so
+        locking a head that is already locked does nothing to it.
+
+        Returns a dict: tool (-1 = nothing on the carriage), unseated (heads
+        that are not seated: empty when all is well), frame_before (the tool
+        frame in force before, for the log) and gear_open (the switch after
+        the lock). Raises FFToolchangeError on a sensor state that cannot be
+        explained. Nothing moves but the lock gear."""
+        self._wait_moves()
+        frame_before = self.gcode_transform.tool
+        absent = [i for i in range(EXTRUDER_COUNT)
+                  if not self._in_location(i)]
+        tool, _reason = self._derive_current_tool()
+        result = {'tool': tool, 'unseated': [], 'frame_before': frame_before,
+                  'gear_open': None}
+        if tool < 0:
+            # A dock empty with nothing held: that head is off its dock and
+            # not seated on the carriage (it fell, or hangs half on).
+            result['unseated'] = absent
+            return result
+        if drive:
+            self._run(self.grab_macro)
+            # Stage 1 done before stage 2 is sent, so FF_MOTOR_GRAB2's
+            # hold-current timer starts with stage 2 (the M400 that left
+            # FF_MOTOR_GRAB for speed-up d).
+            self._wait_moves()
+            self._run(self.grab2_macro)
+            if self.lock_finish_wait:
+                self._sleep(self.lock_finish_wait)
+            self._wait_moves()
+        held = self._poll_until(self._grab_sensor, VERIFY_TIMEOUT)
+        gear = self.gear_open()
+        result['gear_open'] = gear
+        if not held or gear:
+            result['unseated'] = [tool]
+            return result
+        self._run('ACTIVATE_EXTRUDER EXTRUDER=%s' % self._extruder_name(tool))
+        self._set_tool_frame(tool)
+        self._arm_runout(tool)
+        return result
 
     cmd_TOOLCHANGE_SET_PRINT_OFFSET_help = (
         "Apply the app's absolute print-start Z offset "

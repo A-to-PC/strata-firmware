@@ -6,6 +6,36 @@ both printer models or through every real-world workflow.
 
 ## [Unreleased] - feed-only
 
+- **R14: power-loss recovery.** While a print runs, the printer saves where
+  it has got to about once a second. When the power comes back, the printer
+  first locks the head that is on the carriage and heats the bed back to the
+  print temperature to hold the part, then the touchscreen (and Mainsail or
+  Fluidd) asks "Continue printing?". If the head cannot be locked, it says the
+  head is not seated: push it in and press Try again, or Cancel. **Resume**
+  sets the bed height from the saved position without homing it into the
+  print, heats the nozzle to free it from the part, lifts clear and homes X
+  and Y. From how far X and Y travelled to home it works out where the nozzle
+  really stopped and finds that spot in the file, up to a few seconds on from
+  the save, instead of starting at the saved point, which is always a little
+  behind. It heats and primes at the purge
+  chute, goes back over the part and carries on from there, with the print
+  time, filament used and layer count put back. **Discard** frees the nozzle
+  the same way, turns the bed off and drops the job. Known limits: a power cut
+  during a Z hop leaves Z off by the hop, and a cut in the middle of a tool
+  change cannot be resumed. *(Two real power cuts on Benchies, both resumed
+  with no layer shift; on the second the print time, filament used and layer
+  count carried on from where they were.)*
+
+- **R14: faster tool changes.** A tool change used to stop the head at every
+  sensor check. Now it stops only to unlock the old head and to lock the new
+  one. Every check is still made, read while the head moves, and a failed
+  check still stops the change. The second lock stage tightens while the head
+  travels out instead of holding it at the dock, the pull-off speeds up
+  gradually to travel speed, and the lock, unlock and seat moves are quicker.
+  Docking one head and picking up the next measured 2.45 to 2.73 s on our
+  printer over 20 changes using every dock (it was 6.4 s), with no heat and no
+  filament. *(Not yet timed print to print on a real multi-colour print.)*
+
 - **R13: print time and filament used stay right on multi-colour prints.**
   Each tool change knocked the new head's filament off the running total, and
   while that total sat at or under zero Klipper counted the time as "not
