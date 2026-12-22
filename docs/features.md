@@ -17,6 +17,7 @@ with Klipper and a toolchanger-aware web and touchscreen experience.
 | Filament | Tool-specific load, unload, purge, cold wipe, material temperatures | ✅ Yes |
 | Runout and clog | Mounted-tool sensors pause prints and support load/resume recovery | ✅ Yes |
 | Power-loss recovery | After a power cut the head is locked and the bed kept warm, then the screen asks to continue; Resume finds where the nozzle really stopped and carries on from there | ✅ Yes§ |
+| Drying box (VDS) | Drying by material on either chamber or both, pause, resume, stop, keep dry, FlashForge's 25 presets (changeable), VDS firmware update | ✅ Yes¶ |
 | Tool mapping | Print any slicer tool number on any head, remembered across restarts ([how](filament-and-spools.md)) | 🧪 Not yet on hardware† |
 | Infinite spool | A named backup head takes over when a spool runs out mid-print | 🧪 Not yet on hardware† |
 | Spoolman | One spool per head; the head in use is the active spool | 🧪 Not yet on hardware† |
@@ -42,3 +43,8 @@ stand-in server; it has not yet run on a real printer with a real Obico server.
 
 § New in R14. Tested with two real power cuts mid-print on a Creator 5 Pro, both
 resumed with no layer shift. Known limits are in the [changelog](../CHANGELOG.md).
+
+¶ New. Tested with a VDS on a Creator 5 Pro: drying start, pause, resume,
+stop and keep dry on one chamber, and a firmware update from V1.0.3 to V1.0.5
+using the same steps. The other chamber, both together, and the update
+command itself have not run on a VDS yet.

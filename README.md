@@ -30,6 +30,8 @@ soldering, no computer skills needed to get started.
 - 🅿️ **Parks out of the way.** Back left after every print and every Home; the bed drops for plate cleaning.
 - 💡 **Chamber light on at print start**, off by itself 10 minutes after.
 - 🌬️ **Fans that look after themselves.** Mainboard fan always on and quiet; chamber fans only when the chamber needs it.
+- 🔌 **Power-loss recovery.** After a power cut the head is locked and the bed kept warm; Resume finds where the nozzle really stopped and carries on.
+- 🌡️ **Drives the FlashForge drying box (VDS).** Dry by material, pause, resume, keep dry, and update its firmware.
 
 **Control it your way**
 
@@ -123,6 +125,16 @@ with **Prime length**. It is off out of the box.
   down to 180 mm, so you can get the print off and clean the plate.
 - **The chamber light comes on when a print starts** and turns itself off
   10 minutes after it ends, so the camera always sees a lit chamber.
+- **Power-loss recovery.** If the power goes mid-print, the printer locks
+  the head and keeps the bed warm as soon as the power comes back, then asks
+  whether to carry on. Resume works out where the nozzle really stopped and
+  prints on from there, with the print time and filament used put back.
+  Tested with two real power cuts.
+- **The FlashForge drying box (VDS)**, from Mainsail or Fluidd: pick a
+  material and it dries at the right temperature for the right time, on
+  either chamber or both. Pause, resume, stop and keep dry work too, and
+  Strata can update the dryer's own firmware. FlashForge's 25 drying presets
+  are built in, and you can change them or add your own.
 - **Fans that look after themselves.** The mainboard fan is always on at a
   quiet 30% and speeds up when the board gets warm. The intake and filtered
   exhaust fans only run to hold the chamber at your filament's chamber

@@ -6,6 +6,27 @@ both printer models or through every real-world workflow.
 
 ## [Unreleased] - feed-only
 
+- **The FlashForge drying box (VDS) works with Strata.** When the VDS is
+  plugged in, Klipper finds it and keeps reading both chambers every 2
+  seconds: humidity, temperature, time left and any fault. From Mainsail or
+  Fluidd you can start drying on chamber A, B or both
+  (`VDS_DRY CHAMBER=A MATERIAL=PETG`), with your own temperature and time if
+  you want them, and pause, resume, stop, or turn keep dry on and off. Every
+  start is checked a few seconds later, and if the chamber did not start the
+  console says why. FlashForge's 25 drying presets come built in (PLA 50 °C
+  for 8 hours, PETG 65 °C, TPU 70 °C for 12 hours and so on). A temperature
+  above a material's safe maximum is refused. You can change a preset or add
+  your own in `printer.cfg`. `VDS_STATUS` and `VDS_PRESETS` show what it is
+  doing and the preset list. `VDS_FIRMWARE_UPDATE` puts FlashForge's VDS
+  firmware (V1.0.5) on a dryer running an older version, using FlashForge's
+  own update steps. It refuses while a print is running or a chamber is
+  drying. The firmware file comes in the board firmware package, so it needs
+  the USB install. *(Tested with a VDS on a Creator 5 Pro, 22/12/2026: start
+  with the start check, pause, resume, stop and keep dry on chamber A, and a
+  VDS updated from V1.0.3 to V1.0.5 with the same update steps. Chamber B,
+  both chambers together, and `VDS_FIRMWARE_UPDATE` itself have not run on a
+  VDS yet.)*
+
 - **R14: power-loss recovery.** While a print runs, the printer saves where
   it has got to about once a second. When the power comes back, the printer
   first locks the head that is on the carriage and heats the bed back to the
