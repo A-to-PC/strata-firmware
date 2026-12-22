@@ -174,7 +174,7 @@ casually.
 
 ## The gap: there are no CA certificates
 
-`--openssldir` points at `/usr/data/anvil/ssl`, which is where the
+`--openssldir` points at `/usr/data/strata/ssl`, which is where the
 interpreter looks for a trust store **on the printer**. Nothing installs one
 there, and the rootfs has none to borrow.
 
@@ -208,7 +208,7 @@ It also empties `bin/` of everything except `python3.13` itself -- the
 `python3` symlink, `idle3`, `pydoc3` and the `*-config` scripts -- and drops
 `lib/pkgconfig`. Those are all build-time or convenience files, and in a
 *shared* prefix root they are not neutral: `bin/` and `lib/` here also hold
-s6's binaries and, through `anvil-env.sh`, sit on every mod process's PATH.
+s6's binaries and, through `strata-env.sh`, sit on every mod process's PATH.
 See "Where it lands" above. The build asserts `bin/` holds exactly one name
 afterwards, so a future CPython that installs one more launcher fails the
 build rather than quietly adding a name to PATH.
@@ -228,10 +228,10 @@ match. That is why `docker/Dockerfile.build` carries a host C compiler, and why
 
 ## Where it lands
 
-`$MODDIR` -- `/usr/data/anvil` -- is a `--prefix` root. That is the whole
+`$MODDIR` -- `/usr/data/strata` -- is a `--prefix` root. That is the whole
 reason s6 was configured for it, and it is why the mod's tree has `bin/`,
 `lib/`, `libexec/` and `etc/` directly inside it rather than a directory per
-package. The interpreter is configured `--prefix=/usr/data/anvil` like
+package. The interpreter is configured `--prefix=/usr/data/strata` like
 everything else, so it installs as `bin/python3.13` beside `bin/s6-svscan`,
 with its stdlib in `lib/python3.13/`. One prefix, one place to look.
 
@@ -243,7 +243,7 @@ guarantees rather than inventing a second one.
 
 **One thing does not ship: the `python3` symlink.** `make install` puts it
 beside `python3.13`, along with `idle3`, `pydoc3` and the `*-config` scripts.
-`anvil-env.sh` prepends `$MODDIR/bin` to `PATH` -- it has to, because
+`strata-env.sh` prepends `$MODDIR/bin` to `PATH` -- it has to, because
 `s6-svscan` execs `s6-supervise` by name -- so a `bin/python3` of ours would
 sit *in front of* FlashForge's for every process that sources it, and anything
 saying `python3` rather than `"$FF_PYTHON"` would change interpreter without
@@ -259,7 +259,7 @@ FlashForge's binary.
 klippy, `ff-startup.py`, `ffscreen.py` and the MCU bring-up all run on it. What
 follows is the state this investigation ended in.]*
 
-`payload/anvil-env.sh` still points `FF_PYTHON` at
+`payload/strata-env.sh` still points `FF_PYTHON` at
 `/usr/prog/Python-3.8.2/bin/python3`. That is timing, not preference: klippy,
 Moonraker and `ff-startup.py` import third-party C extensions -- tornado,
 lmdb, cffi, greenlet, pillow, libnacl -- which exist on this printer only as
@@ -268,7 +268,7 @@ Switching before they exist is a dark screen and an ImportError in a log
 nobody reads.
 
 FlashForge's tree is left alone in both directions: nothing writes to
-`/usr/prog`, and our interpreter lives entirely under `/usr/data/anvil` like
+`/usr/prog`, and our interpreter lives entirely under `/usr/data/strata` like
 everything else this mod installs. This is deliberately the same shape as
 phase 2, which shipped s6 without starting it -- the artefact reaches real
 printers where it can be measured, and the switch stays a one-line change

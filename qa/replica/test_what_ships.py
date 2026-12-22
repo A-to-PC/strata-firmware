@@ -60,13 +60,13 @@ from lib.paths import ROOT
 
 pytestmark = pytest.mark.replica
 
-MODDIR = "/usr/data/anvil"
+MODDIR = "/usr/data/strata"
 
-# Ours, not FlashForge's 3.8.2. anvil-env.sh exports this as FF_PYTHON and the
+# Ours, not FlashForge's 3.8.2. strata-env.sh exports this as FF_PYTHON and the
 # klipper service, Moonraker and the ff-startup scripts all exec it.
 PY = MODDIR + "/bin/python3.13"
 
-ENV = MODDIR + "/anvil-env.sh"
+ENV = MODDIR + "/strata-env.sh"
 
 # The host-side trees that must not reach a printer. verify.sh compared these
 # same two directories, and by CONTENT rather than by name -- a blacklist would
@@ -192,13 +192,13 @@ WANTED_MODULES = ("sqlite3", "lmdb", "_cffi_backend")
 
 
 def test_the_interpreter_imports_what_it_was_rebuilt_for(box):
-    """Asked by importing, on the printer, through anvil-env.sh.
+    """Asked by importing, on the printer, through strata-env.sh.
 
     Sourcing the environment first is not a detail: the interpreter is linked
     against libraries in FlashForge's /usr/prog/<package>/ directories that are
     on no default loader path, so a bare exec dies at
     "libpython3.8.so.1.0: cannot open shared object file" long before it has
-    an opinion about sqlite3. That is anvil-env.sh's whole reason for
+    an opinion about sqlite3. That is strata-env.sh's whole reason for
     existing, and running without it would test the wrong thing.
 
     One module per line rather than one import statement, so the report names
@@ -230,7 +230,7 @@ def test_the_interpreter_imports_what_it_was_rebuilt_for(box):
 def test_nothing_we_ship_shadows_flashforges_python3(box):
     """PRESENCE IS THE BUG, and the bug would be ours.
 
-    anvil-env.sh PREPENDS $MODDIR/bin to PATH, because s6-svscan execs
+    strata-env.sh PREPENDS $MODDIR/bin to PATH, because s6-svscan execs
     s6-supervise by name and s6-svc -w does the same for s6-svlisten. That
     prepend is what makes a `python3` symlink in $MODDIR/bin dangerous: it
     would silently put our 3.13 ahead of FlashForge's 3.8.2 for every process
@@ -239,7 +239,7 @@ def test_nothing_we_ship_shadows_flashforges_python3(box):
     install time; things would fail later, in FlashForge's code, against an
     interpreter it was never written for.
 
-    anvil-env.sh's own comment states the rule ("adding our bin/ to PATH
+    strata-env.sh's own comment states the rule ("adding our bin/ to PATH
     cannot quietly change what `python3` means"), and this is that rule asked
     of the machine. Callers that want ours use $FF_PYTHON, which the same file
     exports as an absolute path.
@@ -260,7 +260,7 @@ def test_nothing_we_ship_shadows_flashforges_python3(box):
             "sourced, so there is nothing for us to be shadowing")
 
     assert not resolved.startswith(MODDIR), (
-        "`python3` resolves to %s with anvil-env.sh sourced, so our 3.13 is "
+        "`python3` resolves to %s with strata-env.sh sourced, so our 3.13 is "
         "ahead of FlashForge's 3.8.2 on PATH for every process that says "
         "python3. Callers that want ours use $FF_PYTHON; nothing in "
         "%s/bin may be called python3." % (resolved, MODDIR))
@@ -270,7 +270,7 @@ def test_nothing_we_ship_shadows_flashforges_python3(box):
 
 # The dev half of CPython: headers so the python-* recipes can compile against
 # it on a BUILD machine, pkgconfig files, and the config-3.13-* directory
-# holding the Makefile and the static library. anvil-python-dev owns all of it
+# holding the Makefile and the static library. strata-python-dev owns all of it
 # and bin/payload.sh prunes it via PKG_DEV_FILES.
 DEV_MARKERS = (
     MODDIR + "/include/python3.13",
@@ -293,7 +293,7 @@ def test_no_cpython_dev_files_reached_the_printer(box):
 
     assert not found, (
         "the payload carries CPython's dev half:\n  %s\n"
-        "Those belong to anvil-python-dev, which a printer does not install. "
+        "Those belong to strata-python-dev, which a printer does not install. "
         "Check PKG_DEV_FILES in pkgs/3rdparty/python." % "\n  ".join(found))
 
 

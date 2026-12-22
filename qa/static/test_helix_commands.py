@@ -11,7 +11,7 @@ import jinja2
 
 from lib.paths import ROOT
 
-RUN = ROOT / "pkgs" / "anvil-core" / "payload" / "etc" / "s6-rc" / "source" / "ui" / "run"
+RUN = ROOT / "pkgs" / "strata-core" / "payload" / "etc" / "s6-rc" / "source" / "ui" / "run"
 OBICO_CFG = ROOT / "pkgs" / "obico" / "payload" / "config" / "obico.cfg"
 CMD = re.compile(r"^(HELIX_\w+_CMD)=(\S+)\s*$", re.M)
 MACRO = re.compile(r"^\[gcode_macro\s+(\S+?)\]", re.M)

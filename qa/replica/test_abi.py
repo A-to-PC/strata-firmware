@@ -73,7 +73,7 @@ import pytest
 
 pytestmark = pytest.mark.replica
 
-MODDIR = "/usr/data/anvil"
+MODDIR = "/usr/data/strata"
 PY = MODDIR + "/bin/python3.13"
 
 # The one this exists for. klippy dlopens it through cffi at connect time, so

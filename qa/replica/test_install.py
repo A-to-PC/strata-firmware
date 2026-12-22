@@ -53,16 +53,16 @@ import pytest
 
 pytestmark = pytest.mark.replica
 
-MODDIR = "/usr/data/anvil"
+MODDIR = "/usr/data/strata"
 # FlashForge's config directory. The mod seeds its own from this one once and
 # then leaves it alone, so that a printer flashed back to stock still has a
 # config graph that resolves.
 STOCK_CONFIG = "/usr/data/config"
 FE = "/usr/prog/PROGRAM/software/firmwareExe"
-# The other two stock paths anvil-link-prog.sh owns.
+# The other two stock paths strata-link-prog.sh owns.
 START = "/usr/prog/klipper/start.sh"
 DAEMON = "/usr/prog/klipper/klipperDaemon"
-# FlashForge's own, off a factory /usr/prog. anvil-core ships this copy at
+# FlashForge's own, off a factory /usr/prog. strata-core ships this copy at
 # $MODDIR/prog/stock-klipperDaemon and restores it; a machine holding
 # anything else at that path is running a script no printer shipped with.
 STOCK_DAEMON_MD5 = "773741f6a2df3231cd52a3f441014037"
@@ -72,7 +72,7 @@ DB = MODDIR + "/etc/s6-rc/compiled/current"
 # The klipper s6-rc service execs $FF_PYTHON against $MODDIR/klipper/klippy.
 # /usr/prog/klipper/klippy still holds FlashForge's stock tree; nothing reads it.
 KLIPPY_DIR = MODDIR + "/klipper/klippy"
-INSTALL_LOG = "/usr/data/anvil-install.log"
+INSTALL_LOG = "/usr/data/strata-install.log"
 
 
 @pytest.fixture(scope="module")
@@ -124,7 +124,7 @@ def test_app_startup_is_unmodified(box):
     mod marker in here means that claim has quietly stopped being true."""
     text = box.file(APP).text
     assert text, "no %s -- there is no stock baseline on this machine" % APP
-    for marker in ("anvil", "MODDIR", "/usr/data/anvil"):
+    for marker in ("strata", "MODDIR", "/usr/data/strata"):
         assert marker not in text, (
             "%s carries the mod marker %r -- the boot scripts must stay stock"
             % (APP, marker))
@@ -182,7 +182,7 @@ def test_the_stock_paths_are_symlinks_into_the_payload(box):
     """The property the whole seam rests on since the software component
     stopped carrying firmwareExe and start.sh.
 
-    anvil-core installs all three at $MODDIR/prog/ and anvil-link-prog.sh points
+    strata-core installs all three at $MODDIR/prog/ and strata-link-prog.sh points
     the stock paths at them -- from runFirmwareExe.sh on a flash and from the
     post-install/post-upgrade script on `apk upgrade`. A REGULAR FILE at any of these means
     the link step did not run, and the printer would go on executing whatever
@@ -195,11 +195,11 @@ def test_the_stock_paths_are_symlinks_into_the_payload(box):
     for path in (FE, START):
         target = box.sh("readlink %s 2>/dev/null" % path).out.strip()
         assert target, (
-            "%s is not a symlink -- anvil-link-prog.sh did not run, so an "
-            "`apk upgrade anvil-core` would not change what this printer "
+            "%s is not a symlink -- strata-link-prog.sh did not run, so an "
+            "`apk upgrade strata-core` would not change what this printer "
             "executes" % path)
         assert target.startswith(MODDIR + "/prog/"), (
-            "%s -> %r, which is not under %s/prog -- anvil-core is not what "
+            "%s -> %r, which is not under %s/prog -- strata-core is not what "
             "this printer runs" % (path, target, MODDIR))
         assert box.file(path).exists, (
             "%s -> %r dangles: the link is there but the payload is not"
@@ -242,7 +242,7 @@ def test_a_link_left_at_that_path_is_replaced_with_flashforges_own(box):
     $MODDIR, and nothing in a stock package can undo it -- their package has no
     klipperDaemon to copy over it, and the copy this machine shipped with is
     gone. $MODDIR/prog/stock-klipperDaemon is the only copy left, and
-    anvil-link-prog.sh restores it on every install and every `apk upgrade`.
+    strata-link-prog.sh restores it on every install and every `apk upgrade`.
 
     The link is planted here rather than waited for, because the machine this
     runs on installed a release that never made one. What is under test is the
@@ -253,8 +253,8 @@ def test_a_link_left_at_that_path_is_replaced_with_flashforges_own(box):
                      % (DAEMON, link, DAEMON, DAEMON))
     assert planted.ok, "could not plant the link: %s" % planted.text
 
-    run = box.sh("sh %s/bin/anvil-link-prog.sh" % MODDIR, timeout=300)
-    assert run.ok, "anvil-link-prog.sh failed: %s" % run.text
+    run = box.sh("sh %s/bin/strata-link-prog.sh" % MODDIR, timeout=300)
+    assert run.ok, "strata-link-prog.sh failed: %s" % run.text
 
     kind = box.sh("if [ -L %s ]; then echo link; elif [ -f %s ]; then echo file; "
                   "else echo missing; fi" % (DAEMON, DAEMON)).out.strip()
@@ -294,8 +294,8 @@ def test_our_chelper_is_replaced_with_flashforges(box):
         "the planted chelper is already FlashForge's, so this test would pass "
         "without the restore doing anything")
 
-    run = box.sh("sh %s/bin/anvil-link-prog.sh" % MODDIR, timeout=300)
-    assert run.ok, "anvil-link-prog.sh failed: %s" % run.text
+    run = box.sh("sh %s/bin/strata-link-prog.sh" % MODDIR, timeout=300)
+    assert run.ok, "strata-link-prog.sh failed: %s" % run.text
 
     after = box.sh("md5sum < %s/__init__.py" % live).out.strip()
     assert after == theirs, (
@@ -323,8 +323,8 @@ def test_a_newer_flashforge_chelper_is_left_alone(box):
     planted = box.sh("mkdir -p %s/9.9.9" % software)
     assert planted.ok, "could not plant a newer version directory"
     try:
-        run = box.sh("sh %s/bin/anvil-link-prog.sh" % MODDIR, timeout=300)
-        assert run.ok, "anvil-link-prog.sh failed: %s" % run.text
+        run = box.sh("sh %s/bin/strata-link-prog.sh" % MODDIR, timeout=300)
+        assert run.ok, "strata-link-prog.sh failed: %s" % run.text
         after = box.sh("md5sum < %s/__init__.py" % live).out.strip()
         assert after == marker, (
             "the restore ran on a printer reporting FlashForge 9.9.9 and "
@@ -336,7 +336,7 @@ def test_a_newer_flashforge_chelper_is_left_alone(box):
     finally:
         box.sh("rm -rf %s/9.9.9" % software)
         # Leave the machine as the rest of this module expects it.
-        box.sh("sh %s/bin/anvil-link-prog.sh >/dev/null 2>&1" % MODDIR)
+        box.sh("sh %s/bin/strata-link-prog.sh >/dev/null 2>&1" % MODDIR)
 
 
 def test_every_installed_script_parses_under_the_printers_busybox(box):
@@ -396,11 +396,11 @@ def test_klipper_depends_on_the_mcu_bringup(box):
 # --------------------------------------------------------------- klippy itself
 
 def test_klippy_is_present(box):
-    """In the payload, which is the only copy: anvil-klipper installs it and
+    """In the payload, which is the only copy: strata-klipper installs it and
     the s6 service execs it there. There is no component copy to fall back
     on any more, so this failing means the printer has no Klipper at all."""
     assert box.file(KLIPPY_DIR + "/klippy.py").exists, (
-        "%s/klippy.py missing -- anvil-klipper did not install and there is "
+        "%s/klippy.py missing -- strata-klipper did not install and there is "
         "nothing to start" % KLIPPY_DIR)
 
 
@@ -451,8 +451,8 @@ def test_every_include_resolves_not_just_ours(box, config_dir):
     recipe of ours could.
 
     printer.vibration.cfg is the one with teeth: it declares
-    [stepper_resonance_tester], which is why anvil-klipper depends on
-    anvil-python-numpy at all. See qa/replica/test_klippy_extras_import.py and
+    [stepper_resonance_tester], which is why strata-klipper depends on
+    strata-python-numpy at all. See qa/replica/test_klippy_extras_import.py and
     docs/notes/44-vfa-calibration.md.
     """
     base = box.file(config_dir + "/printer.base.cfg")
@@ -512,7 +512,7 @@ def test_the_installer_said_it_installed(box):
 
 def test_the_installer_left_no_payload_in_the_scratch_directory(box):
     """/usr/data/update is where app_startup.sh unpacks the package, and where
-    runFirmwareExe.sh finds anvil.tar.xz beside itself. MEASURED: the directory
+    runFirmwareExe.sh finds strata.tar.xz beside itself. MEASURED: the directory
     itself survives the
     install, empty, so its mere existence is not the question the case script
     thought it was asking. What must not survive is its CONTENTS: an ~80MB

@@ -15,7 +15,7 @@ import pytest
 
 pytestmark = pytest.mark.replica
 
-MODDIR = "/usr/data/anvil"
+MODDIR = "/usr/data/strata"
 SCANDIR = MODDIR + "/etc/s6"
 DB = MODDIR + "/etc/s6-rc/compiled/current"
 
@@ -91,7 +91,7 @@ def booted(box):
         "the hardware-independent services never came up within 120s.\n"
         "missing: %s\nup: %s\nboot log:\n%s"
         % (", ".join(sorted(BOOT_SET - up)) or "none", ", ".join(sorted(up)),
-           box.file("/usr/data/logs/anvil-boot.log").text[-2000:]))
+           box.file("/usr/data/logs/strata-boot.log").text[-2000:]))
 
 
 def _up(box):

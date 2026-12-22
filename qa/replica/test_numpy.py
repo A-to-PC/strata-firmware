@@ -2,7 +2,7 @@
 
 WHY A SMOKE TEST AND NOT JUST AN IMPORT
 
-anvil-python-numpy is the one package in this feed built with meson-python
+strata-python-numpy is the one package in this feed built with meson-python
 rather than setuptools, against a cross file this repo writes itself
 (pkg_mesoncross), with `-Dallow-noblas=true` and `-Ddisable-optimization=true`.
 Each of those is a place where a build can succeed, install cleanly, import
@@ -32,13 +32,13 @@ import pytest
 
 pytestmark = pytest.mark.replica
 
-MODDIR = "/usr/data/anvil"
+MODDIR = "/usr/data/strata"
 
 # Ours, not FlashForge's 3.8.2. FlashForge's rootfs HAD a numpy; that one is
 # built for 3.8 and is not importable here, which is the whole reason this
 # package exists.
 PY = MODDIR + "/bin/python3.13"
-ENV = MODDIR + "/anvil-env.sh"
+ENV = MODDIR + "/strata-env.sh"
 
 
 @pytest.fixture(scope="module")
@@ -57,7 +57,7 @@ def _py(box, body, timeout=300):
 
 
 def test_numpy_imports_at_all(box):
-    """The dependency anvil-klipper declares, present on the machine.
+    """The dependency strata-klipper declares, present on the machine.
 
     Separate from the maths below so a missing package reads as a missing
     package rather than as four failed calculations.

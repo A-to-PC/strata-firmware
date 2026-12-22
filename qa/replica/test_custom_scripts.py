@@ -5,12 +5,12 @@ from lib.paths import ROOT
 
 pytestmark = pytest.mark.replica
 
-SOURCE = (ROOT / "pkgs" / "anvil-core" / "payload" / "bin" /
+SOURCE = (ROOT / "pkgs" / "strata-core" / "payload" / "bin" /
           "run-scripts.sh")
-RUNNER = "/tmp/anvil-run-scripts.sh"
-SCRIPTS = "/tmp/anvil-custom-scripts"
-LOG = "/tmp/anvil-custom-scripts.log"
-SERVICE = "/usr/data/anvil/etc/s6-rc/source/run-scripts"
+RUNNER = "/tmp/strata-run-scripts.sh"
+SCRIPTS = "/tmp/strata-custom-scripts"
+LOG = "/tmp/strata-custom-scripts.log"
+SERVICE = "/usr/data/strata/etc/s6-rc/source/run-scripts"
 
 
 @pytest.fixture(scope="module")
@@ -60,5 +60,5 @@ def test_boot_service_runs_the_hook_with_a_bounded_transition(scripts):
     assert scripts.file(SERVICE + "/timeout-up").text.strip() == "30000"
     assert "run-scripts.sh" in scripts.file(SERVICE + "/up").text
     assert scripts.file(
-        "/usr/data/anvil/etc/s6-rc/source/ok-all/contents.d/run-scripts"
+        "/usr/data/strata/etc/s6-rc/source/ok-all/contents.d/run-scripts"
     ).exists

@@ -25,7 +25,7 @@ import pytest
 
 pytestmark = pytest.mark.replica
 
-MODDIR = "/usr/data/anvil"
+MODDIR = "/usr/data/strata"
 SCANDIR = MODDIR + "/etc/s6"
 LIVE = "/run/s6-rc"
 DB = MODDIR + "/etc/s6-rc/compiled/current"
@@ -86,7 +86,7 @@ def _get(box, port, path):
 
 def _get_error_body(box, port, path):
     """Read an nginx error response body; BusyBox wget discards it."""
-    probe = "/tmp/anvil-http-error-body.py"
+    probe = "/tmp/strata-http-error-body.py"
     box.write(probe, (
         "import sys\n"
         "from urllib.error import HTTPError\n"
@@ -115,7 +115,7 @@ def test_mainsail_serves_its_shell_for_client_side_routes(web):
 
 def test_fluidd_is_installed_and_listening(web):
     assert web.file(MODDIR + "/www/fluidd/index.html").exists, (
-        "anvil-fluidd installed no index.html")
+        "strata-fluidd installed no index.html")
     assert web.listening(81), "nothing is listening on Fluidd's :81"
 
 
@@ -200,8 +200,8 @@ def _moonraker_get(box, path):
 
 
 def test_timelapse_component_loaded(web):
-    """The component is anvil-timelapse's, and moonraker.conf's [timelapse]
-    section is anvil-moonraker's. Moonraker dies on a section with no
+    """The component is strata-timelapse's, and moonraker.conf's [timelapse]
+    section is strata-moonraker's. Moonraker dies on a section with no
     component, so `ready` above already proves a lot -- this proves the
     component did more than import: registering the directory is the first
     thing it does with moonraker's own machinery."""
@@ -214,7 +214,7 @@ def test_timelapse_writes_where_the_flash_is(web):
     """output_path and frame_path, both off /tmp. A default frame_path on this
     printer is tmpfs, and a tall print's frames would be RAM the print needs."""
     assert web.file("/usr/data/timelapse").is_dir
-    assert web.file("/usr/data/anvil-timelapse").is_dir
+    assert web.file("/usr/data/strata-timelapse").is_dir
 
 
 def test_our_ffmpeg_runs(web):
@@ -269,7 +269,7 @@ def test_ffmpeg_encodes_the_render_the_component_asks_for(web):
     # Decoded by our own interpreter: `write` sends text, the printer has no
     # base64 applet, and this needs only the stdlib.
     made = web.sh(
-        ". %s/anvil-env.sh; %s/bin/python3.13 -c \"import base64, pathlib; "
+        ". %s/strata-env.sh; %s/bin/python3.13 -c \"import base64, pathlib; "
         "d = base64.b64decode(pathlib.Path('/tmp/tl-probe/frame.b64').read_text()); "
         "[pathlib.Path('/tmp/tl-probe/frame%%06d.jpg' %% i).write_bytes(d) "
         "for i in range(1, 4)]\" 2>&1" % (MODDIR, MODDIR))

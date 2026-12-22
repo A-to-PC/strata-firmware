@@ -1,7 +1,7 @@
 # Off-the-shelf process supervision for the Creator 5 Pro
 
 An investigation, not yet an adoption. It answers one question: instead of
-`payload/anvil-service.sh` hand-rolling liveness checks, bounded stop waits and
+`payload/strata-service.sh` hand-rolling liveness checks, bounded stop waits and
 respawn loops in `ash`, can we ship a supervisor that already solves those?
 
 Everything below was measured on the printer replica (real `rootfs.squashfs`
@@ -60,7 +60,7 @@ prefix it was built for and every waiting verb fails with
 
 while `status` and respawn keep working -- so it fails *late* and *partially*.
 runit has no such constraint; its tools find each other on `PATH`. This is why
-`build.sh` configures `--prefix=/usr/data/anvil`: the mod's install root has to
+`build.sh` configures `--prefix=/usr/data/strata`: the mod's install root has to
 be a real prefix root (`bin/`, `lib/`, `libexec/`, `etc/`, `share/`), which is
 also what lets us drop a newer Python and Moonraker into the same tree later.
 
@@ -69,7 +69,7 @@ also what lets us drop a newer Python and Moonraker into the same tree later.
 Both supervise correctly on the replica: `status` answers, a `kill -9` is
 respawned, and -- the thing `svc_stop_daemon` hand-rolls -- a stop that does
 not return until the process is really gone (`sv -w 20 stop`, `s6-svc -wD -d`).
-Either would delete the two bugs fixed by hand in `anvil-service.sh`: busybox
+Either would delete the two bugs fixed by hand in `strata-service.sh`: busybox
 `start-stop-daemon -K` returning early, and klippy's stale `/tmp/uds`.
 
 The difference is **readiness**. s6 services can declare themselves ready over
@@ -86,8 +86,8 @@ would let those waits be declared instead of coded.
 
 ## What neither one replaces
 
-`anvil-service.sh` is not only supervision. The prerequisite checks each init
-script makes before it brings its service up, `anvil-env.sh`'s library path and
+`strata-service.sh` is not only supervision. The prerequisite checks each init
+script makes before it brings its service up, `strata-env.sh`'s library path and
 `FF_PYTHON`, `S70klipper`'s `force-start` handoff to `bin/ff-startup.py`, and
 the MCU-retry that counts attempts and gives up all remain ours. A supervisor restarts blindly; it cannot tell "MCU
 handshake failed" from "clean exit".

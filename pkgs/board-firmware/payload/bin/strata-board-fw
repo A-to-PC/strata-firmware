@@ -7,8 +7,8 @@
 # Moonraker (verify --motion: the moves, and the dialog if a check fails):
 # RUN_SHELL_COMMAND holds Klipper's G-code queue until its command returns,
 # so G-code sent from inside it would wait for itself.
-MODDIR=/usr/data/anvil
-[ -f "$MODDIR/anvil-env.sh" ] && . "$MODDIR/anvil-env.sh"
+MODDIR=/usr/data/strata
+[ -f "$MODDIR/strata-env.sh" ] && . "$MODDIR/strata-env.sh"
 LOG=/usr/data/logs/strata-board-fw.log
 PY=${FF_PYTHON:-python3}
 mkdir -p /usr/data/logs

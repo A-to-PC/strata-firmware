@@ -48,7 +48,7 @@ APK_BIN = ROOT / "work" / "host" / "bin" / "apk"
 # The prefix every package this repo builds installs into. Spelled out rather
 # than read out of common.sh because a test that derives its expectation from
 # the thing under test cannot fail when the thing under test changes.
-MODDIR = "/usr/data/anvil"
+MODDIR = "/usr/data/strata"
 ARCH = "mipsel_xburst2"
 
 
@@ -251,8 +251,8 @@ def test_there_are_recipes():
 def _mod_roots():
     """MOD_ROOTS as bin/payload.sh's own shell reads it.
 
-    No model substitution to resolve: anvil-klipper-config carries both
-    chamber configs and anvil-link-prog.sh picks on the printer.
+    No model substitution to resolve: strata-klipper-config carries both
+    chamber configs and strata-link-prog.sh picks on the printer.
     """
     patch = (ROOT / "bin" / "payload.sh").read_text()
     m = re.search(r'^MOD_ROOTS="(.*?)"', patch, re.M | re.S)
@@ -285,14 +285,14 @@ def test_the_payload_roots_stay_a_short_list():
     """The release is named; the closure is the solver's to work out.
 
     The point of installing from an indexed feed is that Depends decides what
-    comes along -- which is also what an `apk add anvil-moonraker` on a
+    comes along -- which is also what an `apk add strata-moonraker` on a
     printer will do, so the metadata gets exercised on every build instead of
     only when somebody tries it. A MOD_ROOTS that has grown to the size of the
     feed means somebody answered a missing dependency by naming the package
     here, and the printer's copy of that install will still fail.
     """
     roots = [r for r in _mod_roots()
-             if not r.startswith("anvil-klipper-creator5")]
+             if not r.startswith("strata-klipper-creator5")]
     assert len(roots) <= 12, (
         "MOD_ROOTS names %d packages. Missing files belong in the depending "
         "recipe's PKG_DEPENDS, not here:\n  %s"
@@ -308,7 +308,7 @@ def test_the_payload_roots_stay_a_short_list():
 # and they are the only ones asked of the thing that actually ships.
 
 def _payload():
-    p = ROOT / "work" / "modpayload-root" / "usr" / "data" / "anvil"
+    p = ROOT / "work" / "modpayload-root" / "usr" / "data" / "strata"
     if not (p / "lib" / "apk" / "db" / "installed").is_file():
         pytest.skip("no assembled payload -- run bin/payload.sh")
     return p
@@ -407,7 +407,7 @@ def _conf(recipe, var):
 def test_an_arch_all_package_has_no_native_code():
     """Architecture: all is a promise, and it is cheap to check.
 
-    Three packages claim it -- anvil-mainsail, anvil-moonraker and anvil-core
+    Three packages claim it -- strata-mainsail, strata-moonraker and strata-core
     -- on the grounds that they are JavaScript, Python and shell. The claim
     matters because apk accepts `noarch` on any printer without consulting the
     ABI, so an ELF object that slipped into one of them would install on a
@@ -644,7 +644,7 @@ def test_every_declared_dependency_is_a_package_this_feed_builds():
     set PKG_DEV_FILES, because that is what makes the second archive exist.
 
     Dependencies on the STOCK ROOTFS are a different thing and are deliberately
-    absent everywhere: anvil-python needs libatomic.so.1 and does not say so,
+    absent everywhere: strata-python needs libatomic.so.1 and does not say so,
     because apk has no idea what FlashForge installed and would refuse a
     package for want of a library that is already there.
     """
@@ -656,7 +656,7 @@ def test_every_declared_dependency_is_a_package_this_feed_builds():
         if _conf(recipe, "PKG_DEV_FILES"):
             provided.add(name + "-dev")
         # A VIRTUAL NAME COUNTS AS PROVIDED, which is the whole point of
-        # Provides: anvil-klipper-config depends on "a chamber config" and
+        # Provides: strata-klipper-config depends on "a chamber config" and
         # either model package satisfies it. Without this the check would
         # reject exactly the arrangement it exists to protect.
         provided.update(_conf(recipe, "PKG_PROVIDES").split())

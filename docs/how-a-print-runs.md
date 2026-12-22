@@ -169,7 +169,7 @@ It is enabled again after a restart.
 
 ## Where to read the real thing
 
-The macros are on the printer at `/usr/data/anvil-data/config/ff-print-macros.cfg`, and
+The macros are on the printer at `/usr/data/strata-data/config/ff-print-macros.cfg`, and
 in this repo at
 [`pkgs/klipper-config/payload/config/ff-print-macros.cfg`](../pkgs/klipper-config/payload/config/ff-print-macros.cfg).
 They are ordinary Klipper macros with comments explaining why each step is

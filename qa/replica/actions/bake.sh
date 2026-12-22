@@ -37,9 +37,9 @@ rm -rf /printer-src /stick.img /stick /tmp/case.sh
 # Without this a bake whose chroot was unmounted early would commit a stock
 # machine under a name that says otherwise, and every test built on it would
 # be asserting against firmware it was not told it had.
-[ -d /parts/data/anvil ] || {
-    echo "qa-bake: nothing at /parts/data/anvil -- the install did not reach" >&2
+[ -d /parts/data/strata ] || {
+    echo "qa-bake: nothing at /parts/data/strata -- the install did not reach" >&2
     echo "         the userdata partition, so there is nothing to commit." >&2
     exit 1
 }
-echo "qa-bake: mod installed, $(ls /parts/data/anvil | tr '\n' ' ')"
+echo "qa-bake: mod installed, $(ls /parts/data/strata | tr '\n' ' ')"

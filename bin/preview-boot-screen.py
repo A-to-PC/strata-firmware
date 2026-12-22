@@ -57,15 +57,15 @@ FAILURES = [
     ('fail-unsaved', 'THE CALIBRATION DID NOT SAVE'),
 ]
 RETRY = 'STARTUP WILL RETRY ON NEXT BOOT'
-LOGFILE = '/USR/DATA/LOGS/ANVIL-BOOT.LOG'
+LOGFILE = '/USR/DATA/LOGS/STRATA-BOOT.LOG'
 # What ff-startup.py draws: its TITLE and its LOGO.
 TITLE = 'STRATA FIRMWARE'
-LOGO = os.path.join(ROOT, 'pkgs', 'anvil-core', 'payload', 'etc', 'branding',
+LOGO = os.path.join(ROOT, 'pkgs', 'strata-core', 'payload', 'etc', 'branding',
                     'boot-logo.bin')
 
 
 def load_ffscreen():
-    path = os.path.join(ROOT, 'pkgs', 'anvil-core', 'payload', 'bin',
+    path = os.path.join(ROOT, 'pkgs', 'strata-core', 'payload', 'bin',
                         'ffscreen.py')
     spec = importlib.util.spec_from_file_location('ffscreen', path)
     module = importlib.util.module_from_spec(spec)

@@ -37,12 +37,12 @@ if [ "${1:-}" != "--in-container" ]; then
         echo "!! no toolchain at $TOOLCHAIN_HOST" >&2; exit 1; }
     [ -x "$PYBUILD/hostpy/bin/python3.13" ] || {
         echo "!! no build-python at $PYBUILD/hostpy -- run tools/python/build.sh" >&2; exit 1; }
-    [ -d "$PYBUILD/stage/usr/data/anvil/include/python3.13" ] || {
+    [ -d "$PYBUILD/stage/usr/data/strata/include/python3.13" ] || {
         echo "!! no UNTRIMMED stage at $PYBUILD/stage -- the shipped tree has no headers" >&2; exit 1; }
     exec docker run --rm \
         -v "$TOOLCHAIN_HOST":/toolchain:ro \
         -v "$PYBUILD":/work \
-        -v "$PYBUILD/stage/usr/data/anvil":/usr/data/anvil:ro \
+        -v "$PYBUILD/stage/usr/data/strata":/usr/data/strata:ro \
         -v "$HERE":/pyext \
         -e HOST_UID="$(id -u)" -e HOST_GID="$(id -g)" \
         -e ONLY="${ONLY:-}" \
@@ -115,7 +115,7 @@ fi
 # -------------------------------------------------------- cross env --------
 log "cross environment"
 export _PYTHON_SYSCONFIGDATA_NAME=_sysconfigdata__linux_mipsel-linux-gnu
-export PYTHONPATH=/usr/data/anvil/lib/python3.13
+export PYTHONPATH=/usr/data/strata/lib/python3.13
 export PYTHONDONTWRITEBYTECODE=1
 export CC=mips-linux-gnu-gcc
 export CXX=mips-linux-gnu-g++
@@ -123,7 +123,7 @@ export AR=mips-linux-gnu-ar
 export RANLIB=mips-linux-gnu-ranlib
 export STRIP=mips-linux-gnu-strip
 export LDSHARED="mips-linux-gnu-gcc -shared -L$DEP/lib"
-export CFLAGS="-O2 -fPIC -D_FILE_OFFSET_BITS=64 -I$DEP/include -I/usr/data/anvil/include/python3.13"
+export CFLAGS="-O2 -fPIC -D_FILE_OFFSET_BITS=64 -I$DEP/include -I/usr/data/strata/include/python3.13"
 export CXXFLAGS="$CFLAGS"
 export LDFLAGS="-L$DEP/lib"
 # pkg-config must see ONLY the cross sysroot, never the container's /usr/lib.
@@ -262,7 +262,7 @@ if want greenlet; then
     GL=$(sdist https://files.pythonhosted.org/packages/2f/ff/df5fede753cc10f6a5be0931204ea30c35fa2f2ea7a35b25bdaf4fe40e46/greenlet-3.1.1.tar.gz \
         4ce3ac6cdb6adf7946475d7ef31777c26d94bccc377e070a7986bd2d5c515467 \
         greenlet-3.1.1)
-    "$HOSTPY" /pyext/fill-designators.py /usr/data/anvil/include/python3.13 \
+    "$HOSTPY" /pyext/fill-designators.py /usr/data/strata/include/python3.13 \
         $(find "$GL/src/greenlet" -name '*.cpp' -o -name '*.hpp' | sort)
     builddir "$GL"
 fi

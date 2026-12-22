@@ -1,6 +1,6 @@
 # Migrating to s6 and a real prefix root
 
-The plan for turning `/usr/data/anvil` into a `--prefix` install root and
+The plan for turning `/usr/data/strata` into a `--prefix` install root and
 handing process supervision to s6. Written 2026-08-26, after the measurements
 in `tools/supervisor/README.md`.
 
@@ -10,16 +10,16 @@ gate is not passing.
 
 **Where this ended up.** The plan is kept as written. Two things about it have
 since gone the other way, so read the phases as a record rather than as a
-description of the tree: `anvil.conf` and every `MOD_*` switch in it were
+description of the tree: `strata.conf` and every `MOD_*` switch in it were
 removed outright — a component runs because it is installed, and the settings
 worth keeping are stated in the service that uses them — so the phases below
-that read `anvil.conf` at runtime describe an intermediate state that no longer
+that read `strata.conf` at runtime describe an intermediate state that no longer
 exists. The gates named as `test/integration/printer/case-*.sh` are modules
 under `qa/replica/` now.
 
 ## Why, in one paragraph
 
-`pkgs/anvil-core/payload/anvil-service.sh` hand-rolls in `ash` what a supervisor does in C:
+`pkgs/strata-core/payload/strata-service.sh` hand-rolls in `ash` what a supervisor does in C:
 liveness, a stop that waits, a respawn loop. Two real bugs lived in that code
 before it was consolidated. s6 was measured against runit on the replica and
 won on one thing that matters here -- readiness notification: a service can
@@ -30,9 +30,9 @@ readiness is the piece worth buying.
 
 ## The end state
 
-`/usr/data/anvil` behaves like any `./configure --prefix` target:
+`/usr/data/strata` behaves like any `./configure --prefix` target:
 
-    /usr/data/anvil/
+    /usr/data/strata/
         bin/        our scripts AND third-party binaries (s6, later python)
         lib/        libraries for the above
         libexec/    helper programs (s6-ftrigrd lives here)
@@ -60,7 +60,7 @@ Get them wrong and the phase fails on a printer, not in CI.
   its own service directory. It starts fine and then does nothing.
 * s6 resolves `s6-ftrigrd` through a prefix baked in at compile time. Built for
   the wrong prefix, `status` and respawn still work and every *waiting* verb
-  fails. Always configure `--prefix=/usr/data/anvil` and stage with `DESTDIR`.
+  fails. Always configure `--prefix=/usr/data/strata` and stage with `DESTDIR`.
 * ~~Static glibc is the wrong libc here: s6 came to 73MB, musl to 3.6MB. Use
   the musl mipsel toolchain.~~ **Superseded.** That measurement is real and
   its conclusion no longer follows: it compared two STATIC builds, and dynamic
@@ -72,7 +72,7 @@ Get them wrong and the phase fails on a printer, not in CI.
 * We do **not** install Klipper. `bin/patch.sh` stages a *software component*
   and FlashForge's own stock `run.sh` copies it onto `/usr/prog/klipper`. That
   is why Klipper sits on the firmware partition -- inherited, not chosen.
-  **Superseded by phase 7:** `anvil-klipper` installs the tree at
+  **Superseded by phase 7:** `strata-klipper` installs the tree at
   `$MODDIR/klipper` and the `klipper` service runs it from there.
 * `pkgs/klipper/prog/start.sh` already **is** `/usr/prog/klipper/start.sh`; the mod
   replaces it. What we do not own are the FlashForge pieces it calls:
@@ -86,7 +86,7 @@ Get them wrong and the phase fails on a printer, not in CI.
           -l /usr/data/logs/printer.log -a /tmp/uds
 
   Drop the `-b` and that is an s6 `run` script.
-* Every path in `anvil-env.sh` -- interpreter, openssl, libffi, curl, ffmpeg,
+* Every path in `strata-env.sh` -- interpreter, openssl, libffi, curl, ffmpeg,
   opencv -- is on `/usr/prog`. Klippy could move tomorrow and would still run
   under FlashForge's Python. That is the real blocker, and it is phase 6.
 
@@ -109,7 +109,7 @@ behind (that is why `init.d` is in the list at all).
 *Files:* `installer/run-append.sh`, `bin/patch.sh` (emit the manifest).
 *Gate:* a replica case that installs the old layout, upgrades, and asserts (a)
 a file the previous payload shipped and this one does not is gone, (b) a file
-nothing shipped -- drop one in `bin/` by hand -- survives, (c) `anvil.conf` and
+nothing shipped -- drop one in `bin/` by hand -- survives, (c) `strata.conf` and
 `config-installed` still survive as they do today.
 
 **Shipped, then retired -- see `86-wipe-and-extract.md`.** Deleting `$MODDIR`
@@ -121,7 +121,7 @@ manifest protected, nothing turned out to need protecting.
 
 Pin `skalibs` and `s6` in `versions.env` with sha256s; fetch in
 `bin/fetch-assets.sh`; build in the docker build image, cross-compiled for
-mipsel-musl with `--prefix=/usr/data/anvil`, `make install DESTDIR=`, stripped.
+mipsel-musl with `--prefix=/usr/data/strata`, `make install DESTDIR=`, stripped.
 This mirrors how `c_helper.so` is already built from pinned sources with a
 pinned toolchain -- follow that precedent rather than inventing a second one.
 
@@ -152,11 +152,11 @@ PID 1 and nothing supervises the supervisor. The cheap answer is a check in
 `firmwareExe` on the next boot; the honest answer may be that a dead scanner is
 a dead printer either way.
 
-`anvil-service.sh` grows `svc_s6_*` helpers so the `S*` scripts can talk to the
+`strata-service.sh` grows `svc_s6_*` helpers so the `S*` scripts can talk to the
 scanner. It does not shrink yet.
 
-*Files:* `pkgs/anvil-core/payload/init.d/S40s6` (new), `pkgs/anvil-core/payload/anvil-service.sh`,
-`pkgs/anvil-core/prog/firmwareExe`.
+*Files:* `pkgs/strata-core/payload/init.d/S40s6` (new), `pkgs/strata-core/payload/strata-service.sh`,
+`pkgs/strata-core/prog/firmwareExe`.
 *Gate:* extend `case-services.sh`: the scanner is running after the init
 sequence, and the init sequence still returns promptly.
 
@@ -255,7 +255,7 @@ moonraker runs from `/usr/data` on the printer's own Python.
 **DONE, by 6b: CPython is built here.** `pkgs/3rdparty/python` cross-compiles 3.13.7
 against the seven static libraries this feed already builds, and each of the
 eighteen third-party packages is a `pkgs/3rdparty/python-*` recipe with its own version
-and its own `.ipk`. `anvil-env.sh` points `FF_PYTHON` at it. What is written
+and its own `.ipk`. `strata-env.sh` points `FF_PYTHON` at it. What is written
 below is the scoping that produced that decision, kept because the premises it
 corrects are still the ones somebody would reach for -- in particular why musl
 was never an option here, which is the paragraph that decided phase 7 too.
@@ -279,13 +279,13 @@ that way.
    `libsqlite3` anywhere on the box, while Moonraker v0.9.0 moved its database
    off lmdb onto sqlite. That is a compounding cost paid every release.
 2. It removes two FlashForge version strings -- `Python-3.8.2` and
-   `openssl-1.0.2d` -- hardcoded into `anvil-env.sh`. FlashForge demonstrably
+   `openssl-1.0.2d` -- hardcoded into `strata-env.sh`. FlashForge demonstrably
    bumps these (they already ship `opencv-4.10` beside `opencv-4.2`), and an
    OTA that does breaks every modded printer that takes it before our next
    release.
 3. Modern OpenSSL. Marginal for what Moonraker actually does.
 
-**What is measured, and what it rules out.** Only four of the ten `ANVIL_LIBS`
+**What is measured, and what it rules out.** Only four of the ten `STRATA_LIBS`
 are ever mapped: Python, openssl, libffi, libsodium. The other six have one
 consumer between them -- FlashForge's `firmwareExe`, which we replace. There is
 NO usable prebuilt Python for this target: python-build-standalone has no mips
@@ -300,7 +300,7 @@ builds `c_helper.so`.
 
 * **6a -- relocate, do not build.** Copy FlashForge's own interpreter and the
   three native libraries into the prefix at INSTALL time, repoint
-  `anvil-env.sh`, and leave `/usr/prog` unreferenced. Measured end to end in
+  `strata-env.sh`, and leave `/usr/prog` unreferenced. Measured end to end in
   the replica: all 16 Moonraker components import, klippy's `chelper.get_ffi()`
   works, Moonraker answers `/server/info`, and its `/proc/PID/maps` holds no
   `/usr/prog` library. Buys benefit 2 in full, costs no cross-compiling.
@@ -342,17 +342,17 @@ It landed in two halves and the gap between them is the part worth recording.
 The `klipperDaemon` replacement, the s6 `run` script and the move onto
 `$FF_PYTHON` went in together; the klippy TREE stayed at
 `/usr/prog/klipper/klippy` for a while afterwards, staged there by
-`bin/patch.sh` out of the very `anvil-klipper` package that also installed it
+`bin/patch.sh` out of the very `strata-klipper` package that also installed it
 under `$MODDIR`. So the printer ran our Klipper, on our Python, out of a copy
 on the firmware partition that a stock flash could overwrite -- and because
-nothing declared it, `anvil-klipper` carried no dependency on the interpreter
+nothing declared it, `strata-klipper` carried no dependency on the interpreter
 it had already moved to. `KLIPPY=$MODDIR/klipper/klippy/klippy.py` closed
 both: it deleted sections 1 and 2 of `bin/patch.sh` (~85 lines, the software
 component's whole `klipper/` directory and the `chelper.tar` that fed stock
-`run.sh`) and let `pkgs/klipper` declare `anvil-python`, `-cffi`, `-greenlet`,
+`run.sh`) and let `pkgs/klipper` declare `strata-python`, `-cffi`, `-greenlet`,
 `-pyserial` and `-jinja2` for real. Until then `cffi` and `greenlet` reached
 the printer only via a hardcoded list in `patch.sh`, and `pyserial` and
-`jinja2` only as `anvil-moonraker`'s Depends -- so a `BUILD_MOONRAKER=0` build
+`jinja2` only as `strata-moonraker`'s Depends -- so a `BUILD_MOONRAKER=0` build
 shipped a klippy that dies the first time it opens an MCU.
 
 **The lesson, stated once:** moving what a program RUNS ON without moving what
@@ -524,7 +524,7 @@ free-space unknown phase 6 records: nobody has ever run `df` on a real printer.
 ships. `pkgs/3rdparty/s6-rc/build.sh` keeps it deliberately -- it is the only
 way to fix a printer whose database is wrong without a laptop.]
 
-**Both new packages must be configured `--prefix=/usr/data/anvil`, for a reason
+**Both new packages must be configured `--prefix=/usr/data/strata`, for a reason
 one level worse than the `s6-ftrigrd` trap.** execline's `--shebangdir`
 defaults to `$bindir` and is baked into `EXECLINE_SHEBANGPREFIX`
 (`execline-2.9.9.2/configure` lines 152, 587); `s6-rc-compile` pastes that
@@ -564,7 +564,7 @@ the `s6-rc-init` page, so the boot command never has to change when the
 database does. It is under `$MODDIR/etc/`, not `/etc/s6-rc/`, which is
 `s6-rc-init`'s default and is unreachable: `/etc` is inside the read-only
 squashfs (`docs/printer-replica.md`, the mount table). Configure with
-`--bootdb=/usr/data/anvil/etc/s6-rc/compiled/current` so a hand-run
+`--bootdb=/usr/data/strata/etc/s6-rc/compiled/current` so a hand-run
 `s6-rc-init` over ssh is right too, and pass `-c` explicitly anyway.
 
 **The live directory is `/run/s6-rc`**, which is s6-rc's own default.
@@ -630,16 +630,16 @@ So `s6-rc` is the interface. `s6-rc -u change nginx`, `s6-rc -d change nginx`,
 `s6-svc -r $SCANDIR/nginx`, `s6-svstat $SCANDIR/nginx`. `S60nginx restart` is
 gone from people's hands and from `docs/`.
 
-* **`payload/anvil-service.sh` is deleted too.** With the wrappers gone its
+* **`payload/strata-service.sh` is deleted too.** With the wrappers gone its
   only caller was `firmwareExe`, and a shared library for one consumer is the
   redundancy the wrappers were. What `firmwareExe` uses is inlined there: the
   paths, the `PATH` prepend, the scanner fork, `s6-rc-init`, the boot set.
 * **The tree-starter exists once**, in `firmwareExe`. There is no `S40s6` and
   no replacement helper. The ssh recovery path is plain `s6-rc` commands.
 * **`bin/ff-startup.py` is two services**, `mcu-bringup` and `ff-startup`. A
-  compiled database cannot read `anvil.conf`, so `MOD_STARTUP`, `MOD_IMPORT`,
+  compiled database cannot read `strata.conf`, so `MOD_STARTUP`, `MOD_IMPORT`,
   `MOD_STARTUP_TIMEOUT` and `MOD_KLIPPER_TRIES` become argv inside the two
-  `up` files, which source `anvil.conf` at runtime.
+  `up` files, which source `strata.conf` at runtime.
 * **wifi is a oneshot**, not a "do the work then sleep forever" longrun -- s6
   would respawn a longrun that had finished. Its `up` returns when the
   supplicant is launched, not when there is an address, which is safe only
@@ -687,9 +687,9 @@ written inside `payload/etc/s6/nginx/down` stops existing either way.
 
 What replaces it is strictly better, and it is worth being explicit because the
 `down` file's own text spends thirty lines on this exact point: the gate has to
-be a RUNTIME read of `anvil.conf`, because the payload is built once and
-`anvil.conf` is edited over ssh. Under s6-rc the gate is the ARGUMENT LIST of
-`s6-rc -u change` -- `svc_rc_enabled` in `anvil-service.sh` reads the switches
+be a RUNTIME read of `strata.conf`, because the payload is built once and
+`strata.conf` is edited over ssh. Under s6-rc the gate is the ARGUMENT LIST of
+`s6-rc -u change` -- `svc_rc_enabled` in `strata-service.sh` reads the switches
 at runtime, `svc_rc_boot_set` expands the `ok-all` bundle with `s6-rc-db
 contents` and drops what is switched off, and both `firmwareExe` and each
 `S*` script's `start()` ask the same function, so they cannot disagree. `MOD_CAM=0` means camera is never named, so it never starts;
@@ -705,7 +705,7 @@ service stopped; under s6-rc the live servicedir's `down` file is managed
 against s6-rc's current state, so the replacement supervisor reads what the
 machine is supposed to be doing. The reasoning in the deleted file does not
 disappear: it moves to `svc_rc_enabled` and `svc_rc_boot_set` in
-`anvil-service.sh`, which is where the decision now lives.
+`strata-service.sh`, which is where the decision now lives.
 
 ### Upgrade
 
@@ -747,7 +747,7 @@ skalibs 2.15.1.0, execline 2.9.9.2, s6 2.15.1.0 and s6-rc 0.7.0.0, all four
 built twice from ONE set of tarballs (the skalibs and s6 sha256s are the ones
 already pinned in `versions.env`): natively, to get an `s6-rc-compile` that
 runs on the build host, and for `mipsel-buildroot-linux-musl` with the Bootlin
-toolchain `versions.env` pins, both configured `--prefix=/usr/data/anvil`.
+toolchain `versions.env` pins, both configured `--prefix=/usr/data/strata`.
 
 **A host-compiled database IS accepted, byte for byte.** The same two-service
 source tree -- one oneshot, one longrun, the shapes `S50wifi` and `S60nginx`
@@ -778,7 +778,7 @@ must assert.
   perfectly and then fails every spawn with `unable to spawn s6-supervise for
   X: No such file or directory`, forever, in a log nobody is reading.
   `s6-rc-init` hangs rather than fails while this is true. This is the same
-  class as the `s6-ftrigrd` trap and `payload/anvil-env.sh` lines 160-174
+  class as the `s6-ftrigrd` trap and `payload/strata-env.sh` lines 160-174
   already documents it for `s6-svlisten` -- but it applies to the scanner
   itself, and `S40s6` must not assume its caller's environment.
 * **`s6-rc-init` creates one symlink per service in the scandir it is given,
@@ -795,7 +795,7 @@ must assert.
 fifteen names the measurement above lists, the ABI gate count moves, a new step
 compiles the database),
 `payload/etc/s6-rc/source/` (new: the definition directories),
-`payload/etc/s6/*/down` (deleted), `payload/anvil-service.sh` (`svc_rc_*`),
+`payload/etc/s6/*/down` (deleted), `payload/strata-service.sh` (`svc_rc_*`),
 `payload/init.d/S40s6`, `S50wifi`, `S60nginx`, `S62moonraker`, `S65camera`,
 `payload/firmwareExe` (the loop goes).
 
@@ -823,7 +823,7 @@ care.
 ## How this gets implemented
 
 Phases 1, 2 and 3 are sequential and all touch `run-append.sh`, `patch.sh` and
-`anvil-service.sh`. One worker, one phase at a time, gates run between them --
+`strata-service.sh`. One worker, one phase at a time, gates run between them --
 parallel agents there produce merge conflicts, not speed.
 
 Phase 4 is a clean fan-out: one agent per service, each owning exactly one init
@@ -835,7 +835,7 @@ attention.
 Phase 8 is one worker as well, and in two sittings with a review between them:
 the portability probe first (host-compiled database, run in the replica,
 nothing else touched), then everything else. It rewrites the boot path and
-touches `patch.sh`, `anvil-service.sh` and five init scripts at once, so
+touches `patch.sh`, `strata-service.sh` and five init scripts at once, so
 fanning it out produces merge conflicts in exactly the files a bad merge is
 hardest to notice in.
 

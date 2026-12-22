@@ -2,8 +2,8 @@
 # strata-vds-fw -- strata-vds-fw.py on Strata's own Python, every run appended
 # to /usr/data/logs/strata-vds-fw.log. ff_vds (VDS_FIRMWARE_UPDATE) runs it and
 # reads its output; it can also be run by hand with Klipper's VDS port free.
-MODDIR=/usr/data/anvil
-[ -f "$MODDIR/anvil-env.sh" ] && . "$MODDIR/anvil-env.sh"
+MODDIR=/usr/data/strata
+[ -f "$MODDIR/strata-env.sh" ] && . "$MODDIR/strata-env.sh"
 LOG=/usr/data/logs/strata-vds-fw.log
 PY=${FF_PYTHON:-python3}
 mkdir -p /usr/data/logs

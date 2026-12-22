@@ -78,21 +78,21 @@ class Printer:
             (ver / "start.sh").write_text(STOCK_START)
         (self.prog / "PROGRAM" / "control" / "1.3.3").mkdir(parents=True)
 
-        # Strata, linked in the way anvil-link-prog.sh links it.
-        anvil_prog = self.data / "anvil" / "prog"
-        anvil_prog.mkdir(parents=True)
-        (anvil_prog / "firmwareExe").write_text(STRATA_FW)
-        (anvil_prog / "start.sh").write_text(STRATA_START)
+        # Strata, linked in the way strata-link-prog.sh links it.
+        strata_prog = self.data / "strata" / "prog"
+        strata_prog.mkdir(parents=True)
+        (strata_prog / "firmwareExe").write_text(STRATA_FW)
+        (strata_prog / "start.sh").write_text(STRATA_START)
         (self.prog / "klipper").mkdir(parents=True)
-        os.symlink(anvil_prog / "firmwareExe", self.sw / "firmwareExe")
-        os.symlink(anvil_prog / "start.sh", self.prog / "klipper" / "start.sh")
+        os.symlink(strata_prog / "firmwareExe", self.sw / "firmwareExe")
+        os.symlink(strata_prog / "start.sh", self.prog / "klipper" / "start.sh")
 
         self.app_startup = self.prog / "app_startup.sh"
         self.app_startup.write_text("#!/bin/sh\nMACHINE=Creator5Pro\n")
 
         (self.data / "logs").mkdir(parents=True)
         (self.data / "logs" / "printer.log").write_text("klippy says hello\n")
-        (self.data / "anvil-install.log").write_text("installed\n")
+        (self.data / "strata-install.log").write_text("installed\n")
 
         self.stick.mkdir()
         self.bin.mkdir()
@@ -154,7 +154,7 @@ def printer(tmp_path):
 def _strata_untouched(p):
     assert (p.sw / "firmwareExe").is_symlink()
     assert (p.prog / "klipper" / "start.sh").is_symlink()
-    assert (p.data / "anvil" / "prog" / "firmwareExe").read_text() == STRATA_FW
+    assert (p.data / "strata" / "prog" / "firmwareExe").read_text() == STRATA_FW
 
 
 # ------------------------------------------------------------------ logs ---
@@ -165,7 +165,7 @@ def test_logs_are_saved_and_nothing_changes(printer):
     assert not printer.rebooted
     files = printer.report() / "files"
     assert (files / "usr_data_logs_printer.log").read_text() == "klippy says hello\n"
-    assert (files / "usr_data_anvil-install.log").read_text() == "installed\n"
+    assert (files / "usr_data_strata-install.log").read_text() == "installed\n"
     assert "== uname -a" in (printer.report() / "printer.txt").read_text()
     assert "Nothing on the printer was changed" in printer.result()
     _strata_untouched(printer)
@@ -207,8 +207,8 @@ def test_stock_puts_flashforges_screen_back(tmp_path, layout):
     start = p.prog / "klipper" / "start.sh"
     assert not start.is_symlink() and start.read_text() == STOCK_START
     # Replaced the links, never wrote through them into Strata's files.
-    assert (p.data / "anvil" / "prog" / "firmwareExe").read_text() == STRATA_FW
-    assert (p.data / "anvil" / "prog" / "start.sh").read_text() == STRATA_START
+    assert (p.data / "strata" / "prog" / "firmwareExe").read_text() == STRATA_FW
+    assert (p.data / "strata" / "prog" / "start.sh").read_text() == STRATA_START
     assert "stock done" in p.result()
     assert not (p.sw / ".rescue-new").exists()
 

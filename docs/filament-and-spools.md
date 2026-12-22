@@ -77,7 +77,7 @@ a spool, so it trusts you.
 Spoolman is a separate program that keeps an inventory of your spools and how
 much is left on each. If you run it somewhere on your network, point the
 printer at it by adding this to
-`/usr/data/anvil-data/config/moonraker-custom.conf` and restarting the
+`/usr/data/strata-data/config/moonraker-custom.conf` and restarting the
 printer:
 
 ```ini

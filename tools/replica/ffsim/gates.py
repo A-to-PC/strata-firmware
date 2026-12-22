@@ -41,7 +41,7 @@ def _python_trees(config):
 def _python_tarball(config):
     """The cross-built CPython 3.13 tree, packed the way a printer sees it.
 
-    The interpreter is configured --prefix=/usr/data/anvil and its stdlib lives
+    The interpreter is configured --prefix=/usr/data/strata and its stdlib lives
     in lib/python3.13/, so a tarball of the merged bin/ + lib/ unpacks straight
     into $MODDIR and every file lands where it was compiled to expect itself.
     Returns None when nothing has built it yet: whether that is a Skip or a
@@ -49,7 +49,7 @@ def _python_tarball(config):
 
     THE DEV HALF RIDES ALONG and is deliberately not filtered out. work/pkg/python
     holds the whole build -- headers, lib/pkgconfig and config-3.13-* included --
-    because the split into anvil-python and anvil-python-dev happens where the
+    because the split into strata-python and strata-python-dev happens where the
     packages are made. Which paths those are is pkgs/3rdparty/python/pkg.conf's business,
     and repeating the list here would be a second spelling that goes stale
     silently. This is a test fixture unpacked into a simulator, not something a

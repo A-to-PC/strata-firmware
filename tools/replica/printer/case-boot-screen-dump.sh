@@ -13,14 +13,14 @@
 # because a 1024x600x32 frame is 2.4MB and there are several of them.
 #
 # tools/replica/sim-boot-screen.py drives this and writes the PNGs out.
-MOD=/usr/data/anvil
+MOD=/usr/data/strata
 PY=$MOD/bin/python3.13
 mkdir -p $MOD/bin
 gzip -dc /mnt/py.tgz | tar -x -C $MOD
 cp /tmp/payload/bin/ffscreen.py $MOD/bin/ffscreen.py
 "$PY" - <<'PYEOF'
 import base64, struct, sys, zlib
-sys.path.insert(0, '/usr/data/anvil/bin')
+sys.path.insert(0, '/usr/data/strata/bin')
 import ffscreen
 
 W, H, BPP = 480, 800, 32   # the real framebuffer: portrait
@@ -41,7 +41,7 @@ PHASES = [
     ('complete', 'STARTUP COMPLETE', 1.0, ''),
 ]
 RETRY = 'STARTUP WILL RETRY ON NEXT BOOT'
-LOG = '/USR/DATA/LOGS/ANVIL-BOOT.LOG'
+LOG = '/USR/DATA/LOGS/STRATA-BOOT.LOG'
 for slug, reason in [
         ('fail-moonraker', 'MOONRAKER IS NOT RESPONDING'),
         ('fail-klipper-error', 'KLIPPER REPORTED AN ERROR'),

@@ -16,7 +16,7 @@ from lib.paths import ROOT
 
 
 pytestmark = pytest.mark.static
-MODULE = ROOT / "pkgs" / "anvil-core" / "payload" / "bin" / "ff-startup.py"
+MODULE = ROOT / "pkgs" / "strata-core" / "payload" / "bin" / "ff-startup.py"
 
 CALIBRATED = [{"calibrated": True}, None, None, None]
 UNCALIBRATED = [{"calibrated": False}, None, None, None]
@@ -64,7 +64,7 @@ def args(tmp_path):
     json_dir = tmp_path / "config"
     json_dir.mkdir()
     (json_dir / "extruder.json").write_text("{}")
-    return SimpleNamespace(stamp=str(tmp_path / "anvil" / "stamp"),
+    return SimpleNamespace(stamp=str(tmp_path / "strata" / "stamp"),
                            dir=str(json_dir), timeout=1.0, dry_run=False,
                            no_import=False)
 

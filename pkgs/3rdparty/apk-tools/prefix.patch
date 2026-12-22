@@ -54,7 +54,7 @@ index e04b4ed..260db4f 100644
 +	 * docs/notes/85-packaging.md. /usr/data is a writable ext4 partition.
 +	 *
 +	 * Files still extract at /, because dest_fd is opened separately below;
-+	 * packages carry their own ./usr/data/anvil/... paths exactly as they do
++	 * packages carry their own ./usr/data/strata/... paths exactly as they do
 +	 * under opkg's `dest root /`. This pair is what opkg gets from a
 +	 * compile-time VARDIR plus a destination, in apk's spelling.
 +	 */
@@ -72,7 +72,7 @@ index e04b4ed..260db4f 100644
 +		/* Reforge: the default db root is not an alternate filesystem.
 +		 * Package files land at /, so a maintainer script chrooted into
 +		 * $MODDIR would look for /usr/prog inside it and silently do
-+		 * nothing -- anvil-core's postinst relinks exactly those paths.
++		 * nothing -- strata-core's postinst relinks exactly those paths.
 +		 * An explicit --root still chroots, as upstream intends.
 +		 */
 +		if (db_root_defaulted) ac->flags |= APK_NO_CHROOT;

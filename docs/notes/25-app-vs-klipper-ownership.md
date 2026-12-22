@@ -103,7 +103,7 @@ But the real thing is also on the box and merely unused. `/usr/prog/mjpg-streame
 `app_startup.sh:159` exports `LD_LIBRARY_PATH=/usr/prog/mjpg-streamer` for it -- and then never
 launches it. So nothing has to be cross-compiled or shipped: start FlashForge's own binary.
 
-`pkgs/anvil-core/payload/init.d/S65camera` does exactly that, on the S50wifi pattern (the wait for `/dev/video0`
+`pkgs/strata-core/payload/init.d/S65camera` does exactly that, on the S50wifi pattern (the wait for `/dev/video0`
 and the respawn loop are backgrounded so a printer with no camera never delays the boot):
 
 ```sh
@@ -115,7 +115,7 @@ cd /usr/prog/mjpg-streamer
 
 Two details that bite: `libjpeg.so.9` lives in that directory, so without the LD_LIBRARY_PATH the
 binary dies on a missing shared object (the same failure moonrakerDaemon had, which is why
-`anvil-env.sh` is the one place the library path is written down); and the
+`strata-env.sh` is the one place the library path is written down); and the
 plugin `.so` names resolve against the working directory, hence the `cd`. nginx proxies it at
 `/webcam/` and `pkgs/moonraker/payload/config/moonraker.conf` carries the matching `[webcam]` entry with relative URLs,
 so one forwarded port is enough.

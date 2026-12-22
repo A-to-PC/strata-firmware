@@ -1,7 +1,7 @@
 # Board firmware (v2, opt-in)
 
 Status: built by the Strata build, statically checked, tested with stubs, and
-wired in. The release installs `anvil-board-firmware`; nothing flashes until a
+wired in. The release installs `strata-board-firmware`; nothing flashes until a
 person runs `BOARD_FIRMWARE_INSTALL`. Then the `board-fw` boot service (which
 `mcu-bringup` depends on) flashes at the next power-on, and `ff-startup` runs
 the checks, detached, once Klipper is up.
@@ -125,7 +125,7 @@ and a `COVERS` file listing its control versions. Stock is kept in three
 places, and every copy is checked against this printer's stock checksums
 before anything is flashed from it:
 
-1. the saved copy, `/usr/data/anvil-data/board-firmware/stock`, made at install
+1. the saved copy, `/usr/data/strata-data/board-firmware/stock`, made at install
 2. FlashForge's own `/usr/prog/PROGRAM/control/<version>/`
 3. the built-in set
 

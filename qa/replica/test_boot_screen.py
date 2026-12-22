@@ -12,7 +12,7 @@ to. What only a replica can answer:
     running here under qemu-mipsel -- executes this code at all. ffscreen.py
     is stdlib-only and that has been reasoned about; reasoning has not been
     enough before, so the interpreter runs it.
-  * whether anvil-env.sh, the file every real caller sources, actually
+  * whether strata-env.sh, the file every real caller sources, actually
     resolves FF_PYTHON to that interpreter.
   * whether ff-startup.py finds its two siblings when run BY PATH, which is
     the only way its plain-name imports resolve. A silently missing
@@ -64,7 +64,7 @@ import pytest
 
 pytestmark = pytest.mark.replica
 
-MODDIR = "/usr/data/anvil"
+MODDIR = "/usr/data/strata"
 PY = MODDIR + "/bin/python3.13"
 FB = "/dev/fb0"
 
@@ -78,10 +78,10 @@ LANDSCAPE = (800, 480)
 SCRIPTS = ("ffscreen.py", "ff-startup.py", "ff_mcu_bringup.py")
 
 # Every action below runs through the file the boot runs through. MODDIR must
-# be set BEFORE sourcing: anvil-env.sh's own FF_PYTHON line reads $MODDIR, so
+# be set BEFORE sourcing: strata-env.sh's own FF_PYTHON line reads $MODDIR, so
 # without it FF_PYTHON resolves to the empty-prefix "/bin/python3.13" -- the
 # trap the case script carried an alias for.
-ENV = 'MODDIR=%s; . %s/anvil-env.sh; ' % (MODDIR, MODDIR)
+ENV = 'MODDIR=%s; . %s/strata-env.sh; ' % (MODDIR, MODDIR)
 
 # ffscreen.py lives beside the scripts that import it, not on a path any
 # interpreter knows about; ff-startup.py gets this for free by being run by
@@ -223,8 +223,8 @@ def test_the_installer_placed_the_boot_screen_scripts(box):
     missing = [name for name in SCRIPTS
                if not box.file(MODDIR + "/bin/" + name).exists]
     assert not missing, (
-        "the installed package has no %s in %s/bin -- anvil-core stages "
-        "pkgs/anvil-core/payload/bin wholesale, so a name missing here means "
+        "the installed package has no %s in %s/bin -- strata-core stages "
+        "pkgs/strata-core/payload/bin wholesale, so a name missing here means "
         "the recipe or the install dropped it"
         % (", ".join(missing), MODDIR))
 
@@ -232,18 +232,18 @@ def test_the_installer_placed_the_boot_screen_scripts(box):
 def test_ff_startup_is_executable(box):
     """It is run by path by the s6 service, not by `python ff-startup.py`."""
     assert box.file(MODDIR + "/bin/ff-startup.py").executable, (
-        "%s/bin/ff-startup.py is not executable -- anvil-core's build.sh "
+        "%s/bin/ff-startup.py is not executable -- strata-core's build.sh "
         "chmods +x over payload/bin, so this means it did not." % MODDIR)
 
 
 # ----------------------------------------------------------- the environment
 
-def test_anvil_env_resolves_ff_python_to_our_own_interpreter(box):
+def test_strata_env_resolves_ff_python_to_our_own_interpreter(box):
     """Sourced, not retyped: a copy of these exports in the harness is what
     let this check drift away from the real ones before."""
     got = box.sh(ENV + 'echo "$FF_PYTHON"')
     assert got.first_line == PY, (
-        "anvil-env.sh set FF_PYTHON to %r, expected %s"
+        "strata-env.sh set FF_PYTHON to %r, expected %s"
         % (got.first_line, PY))
 
 
@@ -417,7 +417,7 @@ def _logo_column():
     by ffscreen's own strip cutting -- so a column turned the wrong way, or
     written to the wrong row, cannot agree with itself."""
     from lib.paths import ROOT
-    data = (ROOT / "pkgs" / "anvil-core" / "payload" / "etc" / "branding" /
+    data = (ROOT / "pkgs" / "strata-core" / "payload" / "etc" / "branding" /
             "boot-logo.bin").read_bytes()
     width = data[4] | (data[5] << 8)
     height = data[6] | (data[7] << 8)

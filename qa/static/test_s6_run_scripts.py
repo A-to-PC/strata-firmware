@@ -71,7 +71,7 @@ def test_klipper_run_raises_its_own_pid():
     with no error anywhere. Static for the reason in this file's docstring:
     under qemu the replica's process identities are the emulator's, and its
     container may not grant SCHED_FIFO at all."""
-    run = ROOT / "pkgs/anvil-core/payload/etc/s6-rc/source/klipper/run"
+    run = ROOT / "pkgs/strata-core/payload/etc/s6-rc/source/klipper/run"
     code = [line.strip() for line in run.read_text().splitlines()
             if line.strip() and not line.lstrip().startswith("#")]
     assert not [l for l in code if "klipper_pri.sh" in l], (

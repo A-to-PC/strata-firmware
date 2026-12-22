@@ -46,8 +46,8 @@ class Stub(Printer):
 PROC_SAMPLE = """\
 1\t/bin/sh /tmp/case.sh
 2\t
-147\t/usr/bin/qemu-mipsel-static /usr/data/anvil/bin/s6-svscan /usr/data/anvil/etc/s6
-152\t/usr/bin/qemu-mipsel-static /usr/data/anvil/bin/s6-supervise nginx
+147\t/usr/bin/qemu-mipsel-static /usr/data/strata/bin/s6-svscan /usr/data/strata/etc/s6
+152\t/usr/bin/qemu-mipsel-static /usr/data/strata/bin/s6-supervise nginx
 160\tsleep 3600
 """
 
@@ -68,7 +68,7 @@ def test_ps_keeps_the_whole_command_line():
     is running, and the tests that match on a path still match."""
     scanner = [p for p in Stub(PROC_SAMPLE).ps() if "svscan" in p.cmdline][0]
     assert scanner.cmdline.startswith("/usr/bin/qemu-mipsel-static")
-    assert "/usr/data/anvil/bin/s6-svscan" in scanner.cmdline
+    assert "/usr/data/strata/bin/s6-svscan" in scanner.cmdline
 
 
 def test_pgrep_finds_by_substring():

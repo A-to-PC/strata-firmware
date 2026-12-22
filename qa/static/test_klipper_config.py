@@ -63,7 +63,7 @@ INCLUDE = re.compile(r"^\[include (.+)\]\s*$")
 
 def _resolve(name, model):
     # printer.chamber.cfg is not a file in the payload: the package ships a
-    # chamber/ directory and anvil-link-prog.sh links the model's file into
+    # chamber/ directory and strata-link-prog.sh links the model's file into
     # place on the printer. Resolve it the same way.
     if name == "printer.chamber.cfg":
         return CONFIG / "chamber" / (model + ".cfg")
@@ -1694,10 +1694,10 @@ def test_save_all_applies_and_writes_pa_then_saves_the_rest():
         # finished first (19/12: without it SAVE_CONFIG saved the old PA back).
         'RUN_SHELL_COMMAND CMD=strata_set_pa PARAMS="extruder=0.031667 extruder2=0.030000" WAIT=1',
         "SAVE_CONFIG"]
-    # The shell command it calls is the launcher anvil-core ships.
+    # The shell command it calls is the launcher strata-core ships.
     assert cp.get("gcode_shell_command strata_set_pa", "command").strip() == \
-        "/usr/data/anvil/bin/strata-set-pa"
-    assert (ROOT / "pkgs" / "anvil-core" / "payload" / "bin" / "strata-set-pa").is_file()
+        "/usr/data/strata/bin/strata-set-pa"
+    assert (ROOT / "pkgs" / "strata-core" / "payload" / "bin" / "strata-set-pa").is_file()
 
 
 def test_save_all_with_only_pa_does_not_restart_klipper():

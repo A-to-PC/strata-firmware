@@ -1,0 +1,29 @@
+#!/bin/sh
+# Put the printer on what this package just installed.
+#
+# Two things an unpacked package is not enough for, both because what the
+# printer reads is generated or symlinked rather than shipped:
+#
+#   the boot path      $MODDIR/prog/firmwareExe is a new file, and /usr/prog
+#                      goes on running the copy it already had
+#   the boot database  etc/s6-rc/source/ is text, and the database the last
+#                      boot used was compiled from the PREVIOUS definitions --
+#                      so a changed or added service would not reach the
+#                      printer at all
+#
+# The same two scripts run from installer/runFirmwareExe.sh on the .tgz path.
+# Their own guards are what make this a no-op when the build installs this
+# package rather than a printer.
+set -e
+
+MODDIR=/usr/data/strata
+
+if [ -x "$MODDIR/bin/strata-link-prog.sh" ]; then
+    "$MODDIR/bin/strata-link-prog.sh"
+fi
+
+if [ -x "$MODDIR/bin/strata-s6-rc-compile.sh" ]; then
+    "$MODDIR/bin/strata-s6-rc-compile.sh"
+fi
+
+exit 0

@@ -538,8 +538,8 @@ def test_the_package_carries_flashforges_pinned_vds_firmware():
 
 def test_the_driver_looks_where_the_package_puts_things():
     s = EXTRA.read_text()
-    assert "'/usr/data/anvil/board-firmware/vds'" in s
-    assert "'/usr/data/anvil/bin/strata-vds-fw'" in s
+    assert "'/usr/data/strata/board-firmware/vds'" in s
+    assert "'/usr/data/strata/bin/strata-vds-fw'" in s
 
 
 def test_the_next_command_waits_a_gap_after_a_reply(monkeypatch):

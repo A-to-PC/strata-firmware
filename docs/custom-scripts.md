@@ -4,11 +4,11 @@ Reforge can run small shell scripts once during every boot. Put files ending
 in `.sh` here:
 
 ```text
-/usr/data/anvil-data/scripts/
+/usr/data/strata-data/scripts/
 ```
 
 This is user-owned storage and survives firmware updates. Do not put scripts
-under `/usr/data/anvil`: an update replaces that whole directory.
+under `/usr/data/strata`: an update replaces that whole directory.
 
 Scripts run in filename order, so numeric prefixes make the order explicit:
 
@@ -46,6 +46,6 @@ record of the failure.
 To test the complete set over SSH without rebooting:
 
 ```sh
-/usr/data/anvil/bin/run-scripts.sh
+/usr/data/strata/bin/run-scripts.sh
 cat /usr/data/logs/custom-scripts.log
 ```

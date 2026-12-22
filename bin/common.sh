@@ -20,9 +20,9 @@ BUILD_HELIX="${BUILD_HELIX:-1}"
 
 # A --prefix root on the DATA partition, so a FlashForge OTA cannot delete it.
 # s6 and CPython are configured with this path, so moving it rebuilds them.
-MODDIR="${MODDIR:-/usr/data/anvil}"
+MODDIR="${MODDIR:-/usr/data/strata}"
 
-# Two names because a package's ./usr/data/anvil/... paths are unpacked relative
+# Two names because a package's ./usr/data/strata/... paths are unpacked relative
 # to the root the installer is given: the payload sits $MODDIR deep inside
 # PAYLOAD_ROOT.
 PAYLOAD_ROOT="${PAYLOAD_ROOT:-$ROOT/work/modpayload-root}"
@@ -123,11 +123,11 @@ PKG_FEED="${PKG_FEED:-$ROOT/work/packages}"
 # place, with the packages as its siblings. A bare directory would send it
 # looking for <dir>/<arch>/Packages.adb and an arch subdirectory instead.
 PKG_EXT=apk
-PKG_INDEX_NAME=anvil.adb
+PKG_INDEX_NAME=strata.adb
 export PKG_FEED PKG_EXT PKG_INDEX_NAME
 
 # WHERE THAT FEED IS SERVED, and the one line a printer needs to upgrade over
-# the network. $MODDIR/etc/apk/repositories ships in anvil-core carrying
+# the network. $MODDIR/etc/apk/repositories ships in strata-core carrying
 # "$FEED_URL/$IPK_ARCH/$PKG_INDEX_NAME", so a machine installed today already
 # points at the host, and `apk upgrade` starts working the day the host does
 # without a .tgz having to reach the printer first.
@@ -144,7 +144,7 @@ export PKG_FEED PKG_EXT PKG_INDEX_NAME
 #
 # THIS FORK'S HOST IS GITHUB PAGES (the A-to-PC/apk repository, pushed by the
 # feed publish step). Pages answers HTTPS only -- plain HTTP is a 301 back to
-# it -- which is fine because anvil-env.sh exports SSL_CERT_FILE at
+# it -- which is fine because strata-env.sh exports SSL_CERT_FILE at
 # HelixScreen's CA bundle, and apk verified the feed's certificate with it,
 # measured from a printer. Upstream's host (http://reforge.8941973.xyz/apk)
 # was the previous default here; printers flashed from those builds point at
@@ -173,7 +173,7 @@ TEST_ENV="${TEST_ENV:-$ROOT/test.env}"
 MOD_VER="${MOD_VER:-$(date -u +%Y%m%d)}"
 export MOD_VER
 
-# What the touchscreen's About Firmware screen says (anvil-core writes them to
+# What the touchscreen's About Firmware screen says (strata-core writes them to
 # $MODDIR/etc/firmware-info). FW_RELEASE is the human version, "1.2.0"; empty
 # shows MOD_VER instead. Set any of them in config.env.
 FW_NAME="${FW_NAME:-Strata Firmware}"

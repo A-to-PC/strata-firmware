@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# anvil-board-firmware -- Strata's board firmware for the four Creator 5 boards,
+# strata-board-firmware -- Strata's board firmware for the four Creator 5 boards,
 # FlashForge's stock board firmware (every set), and strata-board-fw, which
 # flashes it, checks it and puts stock back. Also FlashForge's VDS dryer
 # firmware and strata-vds-fw, which updates the VDS with it. Only exists with BUILD_BOARD_FW=1

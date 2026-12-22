@@ -54,8 +54,8 @@ pkg_payload_hash() {
 # upstream pin but whose contents are partly this repo's.
 #
 # apk decides whether to upgrade from the version string alone, and for those
-# recipes the string does not move when our files change: anvil-moonraker is
-# `0.11.0` whatever we ship beside upstream's tree, anvil-klipper is the
+# recipes the string does not move when our files change: strata-moonraker is
+# `0.11.0` whatever we ship beside upstream's tree, strata-klipper is the
 # pinned commit whatever our klippy extras say. The revision is what moves, so
 # it is the release date rather than a number somebody has to remember to
 # raise -- a printer on any earlier release sees a higher `-r` and upgrades.
@@ -74,7 +74,7 @@ pkg_release_stamp() {
 
 # pkg_signkey_hash -> a cache key for the feed's public key, or `unsigned`.
 #
-# anvil-core ships that key, and it lives OUTSIDE the repo, so
+# strata-core ships that key, and it lives OUTSIDE the repo, so
 # pkg_payload_hash cannot see it: without this, changing the signing key
 # leaves a warm cache and ships a package that still trusts the old one.
 #
@@ -111,7 +111,7 @@ pkg_conf() {
     PKG_ROOT=''; PKG_EXCLUDE=''; PKG_DEPENDS=''; PKG_BUILD_DEPENDS=''
     PKG_PROVIDES=''; PKG_CONFLICTS=''
     PKG_DESCRIPTION=''; PKG_ARCH="$IPK_ARCH"
-    PKG_MAINTAINER='anvil <none@example.invalid>'
+    PKG_MAINTAINER='strata <none@example.invalid>'
     PKG_STAMP_EXTRA=''; PKG_WHEN=''
     PKG_DEV_FILES=''; PKG_DEV_DESCRIPTION=''
     # PKG_DIR is set before the file is sourced, so pkg.conf and build.sh can
@@ -185,7 +185,7 @@ pkg_version_ok() {
 #
 # THE NAME PUTS `-` BETWEEN NAME AND VERSION and carries no architecture,
 # which is why callers must match it EXACTLY and never by prefix glob --
-# `anvil-python-*` matches `anvil-python-pillow-11.0.0-r1.apk`.
+# `strata-python-*` matches `strata-python-pillow-11.0.0-r1.apk`.
 pkg_pkgfile() {
     ( pkg_conf "$1"
       printf '%s/%s%s-%s.apk' "$PKG_FEED" "$PKG_NAME" "${2:+-$2}" \
@@ -196,10 +196,10 @@ pkg_pkgfile() {
 #
 # MOD_ROOTS names PACKAGES and pkg_pkgfile takes a RECIPE, and the two differ
 # whenever a recipe lives under 3rdparty/ (recipe `apk-tools`, package
-# `anvil-apk-tools`). bin/payload.sh used to bridge that with a prefix glob,
+# `strata-apk-tools`). bin/payload.sh used to bridge that with a prefix glob,
 # which was safe only while the name put `_` between the name and the
-# version. The .apk name uses `-`, so `anvil-python-*` would match
-# `anvil-python-pillow-11.0.0-r1.apk` and a missing package would look
+# version. The .apk name uses `-`, so `strata-python-*` would match
+# `strata-python-pillow-11.0.0-r1.apk` and a missing package would look
 # present. One pass over the recipes, so the answer is exact.
 pkg_name_map() {
     for _r in $(pkg_recipes); do
@@ -494,7 +494,7 @@ pkg_buildpython() {
 # rather than the build tree is the point -- one that forgot to ship a header
 # fails the next recipe's configure. The sysroot mirrors the printer, deps
 # under $MODDIR inside it, so PKG_CONFIG_SYSROOT_DIR is set to the sysroot
-# rather than emptied: the .pc files say prefix=/usr/data/anvil.
+# rather than emptied: the .pc files say prefix=/usr/data/strata.
 pkg_deps() {
     [ -n "$PKG_BUILD_DEPENDS" ] || return 0
     for _d in $PKG_BUILD_DEPENDS; do
@@ -579,7 +579,7 @@ pkg_checkout() {
 }
 
 # pkg_intree -- this recipe's sources are the checked-out repository, not a
-# download; anvil-core alone. Unpacks nothing, and exists so the source-verb
+# download; strata-core alone. Unpacks nothing, and exists so the source-verb
 # count needs no exemption. Freshness of those inputs is PKG_STAMP_EXTRA's job.
 pkg_intree() {
     PKG_SRC="$ROOT"
@@ -600,7 +600,7 @@ pkg_prebuilt() {
 # pkg_stage <src> <dest-relative-to-prefix> -- put a file or tree where
 # pkg_ship expects it, $PKG_WORK/stage$MODDIR/<dest>. `make install` for things
 # that have no make (Mainsail's static files, Moonraker's python tree,
-# anvil-core's scripts), landing them where an autotools install would so
+# strata-core's scripts), landing them where an autotools install would so
 # pkg_ship needs no special case. cp -a, because these trees contain symlinks
 # and modes that are part of what ships.
 pkg_stage() {
@@ -683,10 +683,10 @@ pkg_build() {
 # in the sysroot, so pip and setuptools answer for mipsel while running on
 # x86-64. After pkg_toolchain, pkg_deps and pkg_buildpython.
 #
-# anvil-python ships _sysconfigdata__linux_mipsel-linux-gnu.py, recording the
+# strata-python ships _sysconfigdata__linux_mipsel-linux-gnu.py, recording the
 # cross CC, LDSHARED, EXT_SUFFIX and INCLUDEPY; _PYTHON_SYSCONFIGDATA_NAME
 # pointed at it is what makes build_ext build for mipsel. It is rewritten
-# first because every path in it is /usr/data/anvil/..., which exists on the
+# first because every path in it is /usr/data/strata/..., which exists on the
 # printer and nowhere here -- blanket over every string value, because that
 # list is what nobody gets right by hand: INCLUDEPY fails loudly, LIBDIR and
 # LIBPL quietly. Read only by the build, never shipped. Pure-python recipes
@@ -704,7 +704,7 @@ pkg_pytarget() {
     [ -f "$_scsrc" ] || pkg_die \
         "$PKG_ID: no $_sc in the sysroot -- is 'python' in PKG_BUILD_DEPENDS?"
     [ -d "$PKG_PYINC" ] || pkg_die \
-        "$PKG_ID: no target headers at $PKG_PYINC -- anvil-python-dev is what carries them"
+        "$PKG_ID: no target headers at $PKG_PYINC -- strata-python-dev is what carries them"
 
     _xsys="$PWD/$PKG_WORK/xsysconfig"
     rm -rf "$_xsys"; mkdir -p "$_xsys"
@@ -965,7 +965,7 @@ pkg_ship() {
     # that links against a package rather than against a build tree.
     find "$PKG_OUT" -name '*.la' -delete
 
-    # NOR PYTHON BYTECODE. anvil-core stages a directory of .py helpers
+    # NOR PYTHON BYTECODE. strata-core stages a directory of .py helpers
     # wholesale, and any test that imports one leaves a __pycache__ beside it
     # -- gitignored, so invisible in a diff, and copied by cp -a. That made
     # package contents depend on whether pytest had run on the build machine.

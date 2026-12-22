@@ -20,7 +20,7 @@ from the obsolete payload-tree location into persistent state before that same
 wipe. Both are asserted here with values that could only have come from the
 printer. The config directory is the other half of the answer, and it is
 outside $MODDIR entirely: the live printer.cfg and moonraker-custom.conf in
-/usr/data/anvil-data/config are never candidates for deletion because the wipe
+/usr/data/strata-data/config are never candidates for deletion because the wipe
 cannot reach them.
 
 THE NEGATIVE CONTROL IS INVERTED from what it used to be. `bin/not-ours` is a
@@ -49,17 +49,17 @@ from lib.paths import ROOT
 
 pytestmark = pytest.mark.replica
 
-MODDIR = "/usr/data/anvil"
+MODDIR = "/usr/data/strata"
 # FlashForge's config directory, which the mod seeds from once and never
 # writes to, so that a printer flashed back to stock still boots.
 CONFDIR = "/usr/data/config"
 # The live config -- Klipper's AND Moonraker's, one directory. Outside $MODDIR
 # precisely so that the wipe cannot reach printer.cfg and the SAVE_CONFIG
 # block of calibrated values at the end of it.
-CONFIG_DIR = "/usr/data/anvil-data/config"
-IMPORT_STAMP = "/usr/data/anvil-data/.firmware-config-imported"
+CONFIG_DIR = "/usr/data/strata-data/config"
+IMPORT_STAMP = "/usr/data/strata-data/.firmware-config-imported"
 OLD_IMPORT_STAMP = MODDIR + "/.firmware-config-imported"
-LOG = "/usr/data/anvil-install.log"
+LOG = "/usr/data/strata-install.log"
 
 # The installer is a real file on a printer now -- app_startup.sh runs it out
 # of /usr/data/update and deletes it afterwards -- but it is staged here from
@@ -71,16 +71,16 @@ LOG = "/usr/data/anvil-install.log"
 # from rerolling the replica's root password. The model gate is skipped by
 # passing no arguments, which is the case FlashForge's own script documents as
 # "old firmware, upgradeable".
-INSTALLER = "/tmp/anvil-installer.sh"
+INSTALLER = "/tmp/strata-installer.sh"
 SOURCE = ROOT / "installer" / "runFirmwareExe.sh"
-LINK_SOURCE = (ROOT / "pkgs" / "anvil-core" / "payload" / "bin" /
-               "anvil-link-prog.sh")
-MIGRATION_SOURCE = (ROOT / "pkgs" / "anvil-core" / "payload" / "bin" /
-                    "anvil-migrate-printer-config.sh")
+LINK_SOURCE = (ROOT / "pkgs" / "strata-core" / "payload" / "bin" /
+               "strata-link-prog.sh")
+MIGRATION_SOURCE = (ROOT / "pkgs" / "strata-core" / "payload" / "bin" /
+                    "strata-migrate-printer-config.sh")
 
 # Where the two payloads are built, and where the installer looks for one.
-BUILD = "/tmp/anvil-qa"
-MODTAR = "/usr/data/update/anvil.tar.xz"
+BUILD = "/tmp/strata-qa"
+MODTAR = "/usr/data/update/strata.tar.xz"
 
 # Where FlashForge's software component lands, one directory named for its
 # version. The installer reads the version out of it to decide whether this
@@ -150,7 +150,7 @@ def installer(printer):
 def first_install(installer):
     """Version 1: the payload the printer is already carrying.
 
-    `bin/anvil-hello` is shipped by both versions, `bin/helper-v1` and
+    `bin/strata-hello` is shipped by both versions, `bin/helper-v1` and
     `share/web-launcher` by this one only, and `oldskin/` is a whole directory
     that version 2 drops.
 
@@ -164,12 +164,12 @@ def first_install(installer):
         "rm -rf %(build)s %(mod)s\n"
         "mkdir -p %(build)s/v1/bin %(build)s/v1/share %(build)s/v1/www "
         "%(build)s/v1/oldskin\n"
-        "echo '#!/bin/sh' > %(build)s/v1/bin/anvil-hello\n"
+        "echo '#!/bin/sh' > %(build)s/v1/bin/strata-hello\n"
         "echo '#!/bin/sh' > %(build)s/v1/bin/helper-v1\n"
         "echo '#!/bin/sh' > %(build)s/v1/share/web-launcher\n"
-        # v1 stands in for a release that still shipped an anvil.conf, so
+        # v1 stands in for a release that still shipped an strata.conf, so
         # that the upgrade below is the real jump a printer takes.
-        "echo 'MOD_WEB=1'  > %(build)s/v1/anvil.conf\n"
+        "echo 'MOD_WEB=1'  > %(build)s/v1/strata.conf\n"
         "echo v1 > %(build)s/v1/www/index.html\n"
         "echo v1 > %(build)s/v1/oldskin/index.html\n"
         % {"build": BUILD, "mod": MODDIR})
@@ -190,8 +190,8 @@ def upgraded(first_install):
     """Version 2, installed over version 1 and over what a printer accumulates.
 
     Planted by hand, each standing for something no payload ships: `bin/
-    not-ours` is the negative control, `anvil.conf` carries an edit, and
-    init.d/S70klipper and anvil-service.sh are the leftovers of a pre-s6-rc
+    not-ours` is the negative control, `strata.conf` carries an edit, and
+    init.d/S70klipper and strata-service.sh are the leftovers of a pre-s6-rc
     release. All of them must go, and the wipe is the only thing that takes
     them -- there is no list that names any of them.
 
@@ -207,11 +207,11 @@ def upgraded(first_install):
     box = first_install
     planted = box.sh(
         "set -e\n"
-        "echo 'MOD_WEB=0   # edited by hand' > %(mod)s/anvil.conf\n"
+        "echo 'MOD_WEB=0   # edited by hand' > %(mod)s/strata.conf\n"
         "echo '#!/bin/sh' > %(mod)s/bin/not-ours\n"
         "mkdir -p %(mod)s/init.d\n"
         "echo '#!/bin/sh' > %(mod)s/init.d/S70klipper\n"
-        "echo '#!/bin/sh' > %(mod)s/anvil-service.sh\n"
+        "echo '#!/bin/sh' > %(mod)s/strata-service.sh\n"
         # Older releases stored this once-ever marker in the payload tree.
         # The fixed installer must carry it outside the wipe before deleting
         # that tree.
@@ -230,16 +230,16 @@ def upgraded(first_install):
         "echo 'edited by hand' > %(cfgdir)s/moonraker.conf\n"
         # User-owned boot scripts live beside config, outside the payload tree
         # that the upgrade wipes.
-        "mkdir -p /usr/data/anvil-data/scripts\n"
-        "echo 'echo owner script' > /usr/data/anvil-data/scripts/owner.sh\n"
+        "mkdir -p /usr/data/strata-data/scripts\n"
+        "echo 'echo owner script' > /usr/data/strata-data/scripts/owner.sh\n"
         "mkdir -p %(build)s/v2/bin %(build)s/v2/share %(build)s/v2/www "
         "%(build)s/v2/helixscreen/config %(build)s/v2/config\n"
-        "echo '#!/bin/sh' > %(build)s/v2/bin/anvil-hello\n"
+        "echo '#!/bin/sh' > %(build)s/v2/bin/strata-hello\n"
         "echo '#!/bin/sh' > %(build)s/v2/share/nginx-launcher\n"
         "echo '#!/bin/sh' > %(build)s/v2/share/moonraker-launcher\n"
         "echo shipped > %(build)s/v2/helixscreen/config/settings.json\n"
         "echo v2 > %(build)s/v2/config/moonraker.conf\n"
-        # NO anvil.conf in v2, deliberately: the payload ships none any more,
+        # NO strata.conf in v2, deliberately: the payload ships none any more,
         # which is what makes the printer's copy something to remove rather
         # than something to put back.
         "echo v2 > %(build)s/v2/www/index.html\n"
@@ -263,9 +263,9 @@ def upgraded(first_install):
         "#*# <---------------------- SAVE_CONFIG ---------------------->\n"
         "#*# [ff_tool_offset]\n"
         "#*# station_z = -1.23\n")
-    box.write(BUILD + "/v2/bin/anvil-link-prog.sh",
+    box.write(BUILD + "/v2/bin/strata-link-prog.sh",
               LINK_SOURCE.read_text())
-    box.write(BUILD + "/v2/bin/anvil-migrate-printer-config.sh",
+    box.write(BUILD + "/v2/bin/strata-migrate-printer-config.sh",
               MIGRATION_SOURCE.read_text())
 
     _pack(box, BUILD + "/v2")
@@ -353,26 +353,26 @@ def test_a_file_nothing_ever_shipped_is_gone_too(upgraded):
         "instead of replacing the tree" % MODDIR)
 
 
-def test_init_d_and_anvil_service_are_gone(upgraded):
+def test_init_d_and_strata_service_are_gone(upgraded):
     """Both were planted by hand and neither is in any payload, so the wipe is
     the only thing that can take them. A leftover S70klipper starts an
     unsupervised klippy beside the supervised one, and a leftover
-    anvil-service.sh is a library something stale could still source."""
+    strata-service.sh is a library something stale could still source."""
     assert not upgraded.file(MODDIR + "/init.d").exists, (
         "%s/init.d survived; firmwareExe's predecessor ran every S* in it"
         % MODDIR)
-    assert not upgraded.file(MODDIR + "/anvil-service.sh").exists, (
-        "%s/anvil-service.sh survived the update" % MODDIR)
+    assert not upgraded.file(MODDIR + "/strata-service.sh").exists, (
+        "%s/strata-service.sh survived the update" % MODDIR)
 
 
-def test_anvil_conf_is_removed_rather_than_kept(upgraded):
-    """The payload ships no anvil.conf any more, so the upgrade takes the
+def test_strata_conf_is_removed_rather_than_kept(upgraded):
+    """The payload ships no strata.conf any more, so the upgrade takes the
     printer's away -- edit and all. The edit planted by the fixture is what
     makes the deletion provable: a file that merely still exists could be the
     shipped default."""
-    conf = upgraded.file(MODDIR + "/anvil.conf")
+    conf = upgraded.file(MODDIR + "/strata.conf")
     assert not conf.exists, (
-        "%s/anvil.conf survived the upgrade with %r in it -- nothing reads "
+        "%s/strata.conf survived the upgrade with %r in it -- nothing reads "
         "it any more, so it is a file inviting an edit that does nothing"
         % (MODDIR, conf.text))
 
@@ -494,7 +494,7 @@ def test_the_upgrade_migrates_flashforges_dc24v_output_pin(upgraded):
 
 
 def test_user_boot_scripts_survive_the_payload_wipe(upgraded):
-    script = upgraded.file("/usr/data/anvil-data/scripts/owner.sh")
+    script = upgraded.file("/usr/data/strata-data/scripts/owner.sh")
     assert script.exists, "the upgrade deleted the user's custom boot script"
     assert script.text.strip() == "echo owner script"
 
@@ -522,8 +522,8 @@ def test_the_installer_still_makes_bin_executable(upgraded):
     """`chmod a+x $MODDIR/bin/*` still runs after the extraction. tar preserves
     the mode it was given, so this is only visible on a payload built without
     one -- which is what _pack produces, and what makes it worth asking."""
-    assert upgraded.file(MODDIR + "/bin/anvil-hello").executable, (
-        "%s/bin/anvil-hello is not executable -- nothing in bin/ would run"
+    assert upgraded.file(MODDIR + "/bin/strata-hello").executable, (
+        "%s/bin/strata-hello is not executable -- nothing in bin/ would run"
         % MODDIR)
 
 
@@ -538,7 +538,7 @@ def test_the_installer_still_makes_bin_executable(upgraded):
 # Where the version directory is moved to while an old one stands in for it.
 # /tmp, so a run that dies between the swap and the restore leaves the machine
 # repairable and the next boot of the replica clean.
-SOFTWARE_SAVED = "/tmp/anvil-qa-software"
+SOFTWARE_SAVED = "/tmp/strata-qa-software"
 
 
 def test_a_current_stock_firmware_installs(upgraded):
@@ -549,7 +549,7 @@ def test_a_current_stock_firmware_installs(upgraded):
     through."""
     box = upgraded
     # Directories whose name is a version, which is what the installer reads:
-    # firmwareExe sits in here too -- it is the file anvil-link-prog.sh
+    # firmwareExe sits in here too -- it is the file strata-link-prog.sh
     # symlinks -- and a naive `ls` picks it up.
     version = box.sh(
         "for d in %s/*; do [ -d \"$d\" ] || continue; basename \"$d\"; done"
@@ -680,7 +680,7 @@ def test_a_payload_that_will_not_extract_keeps_the_previous_install(upgraded):
         assert settings.text.strip() == "mine", (
             "the user's settings did not survive a failed extract: %r"
             % settings.text)
-        assert box.file(MODDIR + "/bin/anvil-link-prog.sh").exists, (
+        assert box.file(MODDIR + "/bin/strata-link-prog.sh").exists, (
             "the previous install lost files in a failed extract")
         assert not box.file(MODDIR + ".new").exists, (
             "the half-extracted %s.new was left on the disk" % MODDIR)

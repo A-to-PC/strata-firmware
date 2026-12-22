@@ -1,0 +1,7 @@
+#!/bin/sh
+# strata-set-pa -- strata-set-pa.py on Strata's own Python (AC_CALIBRATE_ALL's
+# Save all, through RUN_SHELL_COMMAND CMD=strata_set_pa).
+MODDIR=/usr/data/strata
+[ -f "$MODDIR/strata-env.sh" ] && . "$MODDIR/strata-env.sh"
+PY=${FF_PYTHON:-python3}
+exec "$PY" "$MODDIR/bin/strata-set-pa.py" "$@"

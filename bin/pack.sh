@@ -7,7 +7,7 @@
 # component either. Two files do the work:
 #
 #     runFirmwareExe.sh   ours; app_startup.sh runs it, and it IS the install
-#     anvil.tar.xz        the payload, everything under $MODDIR
+#     strata.tar.xz        the payload, everything under $MODDIR
 #
 # plus start.img, end.img and play, which are what the owner sees and hears
 # while it runs. start.img is ours (installer/start.img); end.img and play
@@ -74,9 +74,9 @@ OUT_PID="${PKG_PID:-${TARGET_PID:-0029}}"
 # The payload rides here so it lands on /usr/data, not the firmware partition.
 if [ -d "$PAYLOAD_DIR" ]; then
     # This one IS really xz: we extract it ourselves with `xz -dc`.
-    echo ">> compressing anvil.tar.xz (Mainsail / Fluidd / HelixScreen / Moonraker / bin)"
-    tar -cf - -C "$PAYLOAD_DIR" . | xz -T0 -6 > work/stage/anvil.tar.xz
-    ls -lh work/stage/anvil.tar.xz | awk '{print "    "$5}'
+    echo ">> compressing strata.tar.xz (Mainsail / Fluidd / HelixScreen / Moonraker / bin)"
+    tar -cf - -C "$PAYLOAD_DIR" . | xz -T0 -6 > work/stage/strata.tar.xz
+    ls -lh work/stage/strata.tar.xz | awk '{print "    "$5}'
 fi
 
 # What the installer's progress bar counts against: the entries tar will list
@@ -84,8 +84,8 @@ fi
 # counted in $PAYLOAD_DIR, so the two cannot disagree. 0 (no payload) means no
 # bar, which is the installer's own default.
 MOD_ENTRIES=0
-if [ -f work/stage/anvil.tar.xz ]; then
-    MOD_ENTRIES=$(xz -dc work/stage/anvil.tar.xz | tar -tf - | wc -l)
+if [ -f work/stage/strata.tar.xz ]; then
+    MOD_ENTRIES=$(xz -dc work/stage/strata.tar.xz | tar -tf - | wc -l)
     echo ">> payload entries for the install progress bar: $MOD_ENTRIES"
 fi
 
@@ -154,9 +154,9 @@ fi
 # start.img is ours now, not FlashForge's: a raw 480x800@32 framebuffer dump
 # rendered once with ffscreen.py and committed, the same tool that draws every
 # later boot frame. To regenerate:
-#   python3 pkgs/anvil-core/payload/bin/ffscreen.py --fb installer/start.img \
+#   python3 pkgs/strata-core/payload/bin/ffscreen.py --fb installer/start.img \
 #       --size 480x800@32 --title "STRATA FIRMWARE" --status "Installing..." --note "DO NOT POWER OFF" \
-#       --logo pkgs/anvil-core/payload/etc/branding/boot-logo.bin
+#       --logo pkgs/strata-core/payload/etc/branding/boot-logo.bin
 # (the file must already exist -- ffscreen.py refuses to write a device/path
 # that isn't there yet -- so `touch installer/start.img` first if recreating.)
 _frame_bytes=$((480 * 800 * 4))
@@ -178,9 +178,9 @@ mkdir -p work/stage/progress
 for _p in $(seq 0 5 100); do
     _f=work/stage/progress/$(printf '%03d' "$_p").img
     : > "$_f"
-    python3 pkgs/anvil-core/payload/bin/ffscreen.py --fb "$_f" --size 480x800@32 \
+    python3 pkgs/strata-core/payload/bin/ffscreen.py --fb "$_f" --size 480x800@32 \
         --title "STRATA FIRMWARE" --status "Installing..." --note "DO NOT POWER OFF" \
-        --logo pkgs/anvil-core/payload/etc/branding/boot-logo.bin \
+        --logo pkgs/strata-core/payload/etc/branding/boot-logo.bin \
         --progress "$(awk -v p="$_p" 'BEGIN{print p / 100}')"
     if [ "$(wc -c < "$_f")" -ne "$_frame_bytes" ]; then
         echo "progress frame $_p% rendered $(wc -c < "$_f") bytes, expected $_frame_bytes" >&2
@@ -197,11 +197,11 @@ echo ">> install progress frames: $(ls work/stage/progress | wc -l) ($(du -sh wo
 # THE VERSION IN IT IS DRAWN, not substituted -- pixels, not text -- so it has
 # to be regenerated when MIN_STOCK_VER in installer/runFirmwareExe.sh changes:
 #   touch installer/stock-too-old.img
-#   python3 pkgs/anvil-core/payload/bin/ffscreen.py --fb installer/stock-too-old.img \
+#   python3 pkgs/strata-core/payload/bin/ffscreen.py --fb installer/stock-too-old.img \
 #       --size 480x800@32 --fault --title "STRATA FIRMWARE" --status "NOT INSTALLED" \
 #       --detail "UPDATE FLASHFORGE FIRMWARE FIRST, THEN FLASH THIS AGAIN" \
 #       --note "NEEDS 1.9.6 OR NEWER -- NOTHING WAS CHANGED" \
-#       --logo pkgs/anvil-core/payload/etc/branding/boot-logo.bin
+#       --logo pkgs/strata-core/payload/etc/branding/boot-logo.bin
 # ./bin/preview-boot-screen.py renders frames like it to PNG to look at.
 cp -f installer/stock-too-old.img work/stage/stock-too-old.img
 # And the refusal for a payload that would not unpack: the installer keeps the
@@ -209,11 +209,11 @@ cp -f installer/stock-too-old.img work/stage/stock-too-old.img
 # so it is rendered here like the progress frames, and checked the same way.
 _f=work/stage/not-unpacked.img
 : > "$_f"
-python3 pkgs/anvil-core/payload/bin/ffscreen.py --fb "$_f" --size 480x800@32 \
+python3 pkgs/strata-core/payload/bin/ffscreen.py --fb "$_f" --size 480x800@32 \
     --fault --title "STRATA FIRMWARE" --status "NOT INSTALLED" \
     --detail "THE UPDATE COULD NOT BE UNPACKED -- COPY IT AGAIN" \
     --note "THE PRINTER KEEPS ITS CURRENT VERSION" \
-    --logo pkgs/anvil-core/payload/etc/branding/boot-logo.bin
+    --logo pkgs/strata-core/payload/etc/branding/boot-logo.bin
 if [ "$(wc -c < "$_f")" -ne "$_frame_bytes" ]; then
     echo "not-unpacked frame rendered $(wc -c < "$_f") bytes, expected $_frame_bytes" >&2
     exit 1
@@ -235,7 +235,7 @@ echo ">> outer payload:"
 ls -la work/stage | sed 's/^/   /'
 
 # --- 2. emit
-BASE="${MOD_NAME:-anvil}-${MOD_VER:?}"
+BASE="${MOD_NAME:-strata}-${MOD_VER:?}"
 
 if [ "$PLAIN" = "1" ]; then
     # app_startup.sh also honours a bare /mnt/runFirmwareExe.sh: copy this
@@ -263,5 +263,5 @@ else
         | tar -tvf - | sed 's/^/   /'
     echo
     echo "Copy it to the root of a FAT32 USB stick, plug it in, power on."
-    echo "Install log afterwards: /usr/data/anvil-install.log"
+    echo "Install log afterwards: /usr/data/strata-install.log"
 fi

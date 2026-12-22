@@ -11,7 +11,7 @@
 # tmpfs on this printer is the one thing here not checked on hardware.
 #
 # WHAT SHIPS is the runtime plus the two tools a printer needs to change its
-# own database, which it now does: anvil-core's postinst compiles a new one on
+# own database, which it now does: strata-core's postinst compiles a new one on
 # every upgrade of the service definitions.
 #
 # s6-rc-update is what makes that safe. s6-rc-init records the live state as

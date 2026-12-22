@@ -37,8 +37,8 @@ rm -rf "$PKG_WORK/stage$MODDIR/moonraker/tests"
 #
 # It installs to $MODDIR/config, a STAGING directory rather than where
 # Moonraker reads it: installer/runFirmwareExe.sh copies $MODDIR/config/* into
-# /usr/data/anvil-data/config/, which is Moonraker's config directory as well
-# as klippy's -- the service runs moonraker with `-d /usr/data/anvil-data`.
+# /usr/data/strata-data/config/, which is Moonraker's config directory as well
+# as klippy's -- the service runs moonraker with `-d /usr/data/strata-data`.
 # moonraker.conf is overwritten there on every update and moonraker-custom.conf
 # is created once, because a printer reached through a tuned trusted_clients
 # block must not lose that access on an update.

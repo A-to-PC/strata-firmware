@@ -767,7 +767,7 @@ def test_refuses_a_second_install_while_one_is_running(rig):
         inst.install()
 
 
-S6 = ROOT / "pkgs" / "anvil-core" / "payload" / "etc" / "s6-rc" / "source"
+S6 = ROOT / "pkgs" / "strata-core" / "payload" / "etc" / "s6-rc" / "source"
 EXTRAS = ROOT / "pkgs" / "klipper" / "payload" / "klipper" / "klippy" / "extras"
 
 
@@ -983,7 +983,7 @@ def test_the_release_installs_the_package():
     # roots did not name it, so no printer ever had strata-board-fw.
     text = (ROOT / "bin" / "payload.sh").read_text()
     roots = re.search(r'^MOD_ROOTS="(.*?)"', text, re.M | re.S).group(1)
-    assert "anvil-board-firmware" in roots.split()
+    assert "strata-board-firmware" in roots.split()
 
 
 def _registered_names():
@@ -1120,7 +1120,7 @@ def test_the_macros_that_send_gcode_run_detached():
     assert "strata-board-fw --detach verify --motion" in cfg
     # Rollback only queues, so it runs in the console where its "switch the
     # printer off and on" can be read
-    assert "command: /usr/data/anvil/bin/strata-board-fw rollback" in cfg
+    assert "command: /usr/data/strata/bin/strata-board-fw rollback" in cfg
     assert "--detach rollback" not in cfg
     for macro in ("BOARD_FIRMWARE_INSTALL", "BOARD_FIRMWARE_STATUS",
                   "BOARD_FIRMWARE_CHECK_MOTION", "BOARD_FIRMWARE_ROLLBACK"):

@@ -127,7 +127,7 @@ save_diagnostics() {
         run readlink "$SW/firmwareExe"
         run readlink "$PROG/klipper/start.sh"
         run md5sum "$PROG/app_startup.sh"
-        run ls -la "$DATA" "$DATA/anvil"
+        run ls -la "$DATA" "$DATA/strata"
         run df -h
         run mount
         run free
@@ -137,8 +137,8 @@ save_diagnostics() {
 }
 
 copy_logs() {
-    for _f in "$DATA"/logs/* "$DATA/anvil-install.log" \
-              "$DATA/anvil-data/config/printer.cfg" "$DATA/config/printer.cfg"; do
+    for _f in "$DATA"/logs/* "$DATA/strata-install.log" \
+              "$DATA/strata-data/config/printer.cfg" "$DATA/config/printer.cfg"; do
         [ -f "$_f" ] || continue
         # /usr/data/logs/printer.log -> usr_data_logs_printer.log: one flat
         # folder, every name unique, nothing a FAT stick refuses.
@@ -218,7 +218,7 @@ stock_version() {
 
 # FlashForge's screen program back, and the Klipper start script it runs.
 #
-# Strata's are symlinks into /usr/data/anvil. Nothing is ever copied ONTO
+# Strata's are symlinks into /usr/data/strata. Nothing is ever copied ONTO
 # them -- cp and unzip would write through the link into Strata's own files --
 # so each stock file is made beside its destination and renamed over it, which
 # replaces the link itself. 2.0.x keeps the program zipped (firmwareExe.zip),
@@ -287,7 +287,7 @@ reinstall_strata() {
     log "running the Strata installer from the stick"
     sh "$_inst" "$1" "$2" >> "$LOG" 2>&1
     _rc=$?
-    [ "$_rc" -eq 0 ] || failed "the Strata installer stopped with code $_rc (anvil-NOT-INSTALLED.txt on the stick says why)"
+    [ "$_rc" -eq 0 ] || failed "the Strata installer stopped with code $_rc (strata-NOT-INSTALLED.txt on the stick says why)"
     log "Strata installed"
 }
 

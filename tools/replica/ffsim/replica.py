@@ -152,16 +152,16 @@ class Replica:
         Doing it on this side needs nothing of the image but the mount it has
         always had.
 
-        ONE SOURCE NOW. It used to stage four -- anvil-core's overlay, its
-        anvil.conf template, Klipper's launcher and the installer block --
+        ONE SOURCE NOW. It used to stage four -- strata-core's overlay, its
+        strata.conf template, Klipper's launcher and the installer block --
         because case-moonraker.sh and case-upgrade.sh read the last three.
-        (anvil.conf has since been removed outright, so that template is not
+        (strata.conf has since been removed outright, so that template is not
         a thing to stage again.)
         Those cases are qa/ modules now, so only the overlay is left, and the
         only file any surviving case opens under here is bin/ffscreen.py.
         """
         out = stage / "payload"
-        shutil.copytree(str(self.root / "pkgs" / "anvil-core" / "payload"), str(out))
+        shutil.copytree(str(self.root / "pkgs" / "strata-core" / "payload"), str(out))
         return out
 
     def run_case(self, case, packages=None, on_output=None, out_dir=None,

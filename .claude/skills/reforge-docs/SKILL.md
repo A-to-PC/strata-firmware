@@ -36,7 +36,7 @@ that the symptom table lives in a file called `hardware-testing.md`.
 - **Optional steps must say they are optional.** If a step is recommended
   rather than required, say which, and say why it is worth the minutes.
 - **Filenames and internals only when the reader has to type them or look at
-  them.** `anvil-password.txt` and `printer.cfg` earn their place. These do
+  them.** `strata-password.txt` and `printer.cfg` earn their place. These do
   not: `[ff_legacy]`, `SAVE_CONFIG`, `dropbear`, `ROOT_PW_HASH`, `ff-*.cfg`
   inventories, Klipper section names, binary addresses.
 - **No theory sections, expected-output dumps, parameter references or

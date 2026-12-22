@@ -13,8 +13,8 @@ names the gate that proves it.
 ## Why, in one paragraph
 
 `bin/patch.sh` was 1,900 lines and eleven cross-builds deep, and its output was a
-single 53MB `anvil.tar.xz` that the printer's installer unpacks whole. Changing
-one line of `anvil.conf` ships all 53MB. There is no way to install just a new
+single 53MB `strata.tar.xz` that the printer's installer unpacks whole. Changing
+one line of `strata.conf` ships all 53MB. There is no way to install just a new
 Moonraker onto a printer you are debugging, no record on the machine of what
 version of anything is on it, and the "remove what the last release installed"
 problem has already been solved once by hand — `installer/run-append.sh` reads an
@@ -235,7 +235,7 @@ same trade the interpreter already lives with.
   instead means the ordering `cmd_ld` imposes ($(LIBS) *before* $(LIBS_apk))
   starts to matter, which the shared build had hidden. The result is one 4.2MB
   binary whose every `NEEDED` is a rootfs library — the same shape as
-  `anvil-opkg`, and all four confirmed present on the machine.
+  `strata-opkg`, and all four confirmed present on the machine.
 * **`--arch mipsel_xburst2` at `initdb`.** The compiled-in arch is bare
   `mipsel`, so a package built for this feed's architecture name is refused as
   `uninstallable`. Written into the database once, it is apk's answer to
@@ -248,7 +248,7 @@ same trade the interpreter already lives with.
   share the rebasing with. This repo bumped opkg 0.6.3→0.7.0 *specifically to
   avoid* carrying a patch.
 
-**Nothing installs `anvil-apk-tools`.** The feed is still `.ipk`,
+**Nothing installs `strata-apk-tools`.** The feed is still `.ipk`,
 `bin/payload.sh` still installs it with opkg, and this recipe exists so the
 next revision of the decision is made against measurements rather than against
 the table above.
@@ -290,8 +290,8 @@ step that de-risked everything after it:
   it, so `all` reads as an unknown architecture.
 * The filename moved behind one function, `pkg_pkgfile`. It had been spelled in
   four places, which was safe only because the `.ipk` name separates name from
-  version with `_`; the `.apk` name uses `-`, so `anvil-python-*` matches
-  `anvil-python-pillow-11.0.0-r1.apk` and a package that was never built looks
+  version with `_`; the `.apk` name uses `-`, so `strata-python-*` matches
+  `strata-python-pillow-11.0.0-r1.apk` and a package that was never built looks
   present.
 
 **Two bugs this shook out, both silent, both found by a gate rather than by
@@ -314,9 +314,9 @@ reading:**
 
 **The bootstrap changed shape.** A v3 `.apk` begins with `ADBd` magic and is not
 a tar stream, so there is no apk equivalent of the `ar -p | gunzip | tar` that
-unpacked `anvil-opkg` by hand — you cannot open a package without a package
+unpacked `strata-opkg` by hand — you cannot open a package without a package
 manager. `bin/build-payload.py` puts the cross-built binary on the stick at
-`/mnt/apk` instead. It is the same build `anvil-apk-tools` contains, that
+`/mnt/apk` instead. It is the same build `strata-apk-tools` contains, that
 package installs normally, and the bootstrap copy never lands.
 
 **Ownership needed a synthetic root.** apk records owners by NAME against
@@ -332,14 +332,14 @@ shut. `--rootnode` is *not* the flag for this; it is a deprecated alias for
 `bin/build-packages.sh` signed nothing, so nothing was verified on a printer.
 `./bin/apk-keygen.sh` makes an RSA pair, `APK_SIGN_KEY` in `config.env` points
 at the private half, and the public half both seeds the stick (so the first
-install can verify) and ships in `anvil-core` (so the printer keeps trusting).
+install can verify) and ships in `strata-core` (so the printer keeps trusting).
 An empty `APK_SIGN_KEY` still builds an unsigned feed, deliberately: `make
 packages` has to run on a bare checkout or the packaging lane stops being a CI
 gate. **RSA or Ed25519 only** — ECDSA signatures are randomised and two builds
 of one tree would stop being byte-identical.
 
 **Where the key lives, on each of the two machines that build.** On a
-developer's, outside the checkout — `./bin/apk-keygen.sh ~/.anvil/anvil.rsa`,
+developer's, outside the checkout — `./bin/apk-keygen.sh ~/.strata/strata.rsa`,
 and `APK_SIGN_KEY` in the gitignored `config.env` — so neither half is
 something the repository can commit. The build runs in a container that mounts
 only the checkout, so the Makefile reads that path out of `config.env` and
@@ -380,8 +380,8 @@ Each of these was run, not assumed. They constrain the phases below.
   command changed with it — a dynamic binary needs `qemu -L <sysroot>`. See the
   end of phase 0. Nothing suggests it broke; nobody has checked.
 * **opkg bakes its state directory in at compile time.** Its status file
-  landed at `/usr/data/anvil/var/lib/opkg` because it was configured
-  `--prefix=/usr/data/anvil` — `--offline-root` does not move it. Built with
+  landed at `/usr/data/strata/var/lib/opkg` because it was configured
+  `--prefix=/usr/data/strata` — `--offline-root` does not move it. Built with
   any other prefix it comes up believing nothing is installed and reinstalls
   the world. This is the *third* instance of the same trap on this printer,
   after s6's `libexecdir` and execline's `shebangdir` (both in `versions.env`).
@@ -483,10 +483,10 @@ ships.
 
     make packages            # or ./bin/build-packages.sh [name...]
 
-    work/packages/anvil-zlib_1.3.1-1_mipsel_xburst2.ipk
-    work/packages/anvil-libarchive_3.7.9-1_mipsel_xburst2.ipk
-    work/packages/anvil-libsodium_1.0.20-1_mipsel_xburst2.ipk
-    work/packages/anvil-opkg_0.7.0-1_mipsel_xburst2.ipk
+    work/packages/strata-zlib_1.3.1-1_mipsel_xburst2.ipk
+    work/packages/strata-libarchive_3.7.9-1_mipsel_xburst2.ipk
+    work/packages/strata-libsodium_1.0.20-1_mipsel_xburst2.ipk
+    work/packages/strata-opkg_0.7.0-1_mipsel_xburst2.ipk
     work/packages/Packages{,.gz}
 
 Needs **no stock FlashForge package**, which is most of the point: packaging
@@ -497,7 +497,7 @@ proprietary firmware is and stops being a gate.
 | ---- | ---------- |
 | `pkgs/lib.sh` | the part of a cross-build that is the same for every package |
 | `pkgs/3rdparty/zlib/` | the library that was cross-built **twice**, now built once |
-| `pkgs/3rdparty/libarchive/` | what opkg reads `.ipk` files with; builds against `anvil-zlib` |
+| `pkgs/3rdparty/libarchive/` | what opkg reads `.ipk` files with; builds against `strata-zlib` |
 | `pkgs/3rdparty/opkg/` | opkg itself; builds against both of the above |
 | `pkgs/3rdparty/libsodium/` | `build.sh` + `pkg.conf`. **`bin/patch.sh` section 5d's build, moved.** |
 | `bin/build-packages.sh` | orders the recipes, lays out each tree, drives `opkg-build`, indexes the feed |
@@ -557,7 +557,7 @@ the zlib it needs.
   `opkg-unbuild` and point `CPPFLAGS`, `LDFLAGS` and pkg-config at the result.
   The sysroot mirrors the printer, dependencies living under `$MODDIR` inside
   it, which is why `PKG_CONFIG_SYSROOT_DIR` is set to the sysroot rather than
-  emptied: the `.pc` files say `prefix=/usr/data/anvil` and that variable is
+  emptied: the `.pc` files say `prefix=/usr/data/strata` and that variable is
   what turns them into paths that exist on the build machine.
 * `pkg_autotools` — configure, make, install into the staging tree.
 * `pkg_ship` — copy out what the package contains, normalise static archives,
@@ -615,7 +615,7 @@ became one —
     openssl ✔  libffi ✔  sqlite ✔  xz ✔  expat ✔  bzip2 ✔
     zlib ✔  libarchive ✔  libsodium ✔  opkg ✔
     skalibs ✔  execline ✔  s6 ✔  s6-rc ✔
-    mainsail ✔  moonraker ✔  helixscreen ✔  anvil-core ✔
+    mainsail ✔  moonraker ✔  helixscreen ✔  strata-core ✔
 
 **Done: 38 recipes producing 41 packages.**
 Section 5b — the last place where one script built two libraries — is four
@@ -629,13 +629,13 @@ one cache and two stamps, and its own comment explained that a bumped Pillow
 rebuilt the interpreter and all eighteen packages — because a wheel could only
 be cross-built during the few minutes when an untrimmed staging tree, a private
 sysroot of static libraries and a throwaway x86-64 build-python happened to
-exist at once. Those are now, respectively: the feed's `anvil-python-dev`
+exist at once. Those are now, respectively: the feed's `strata-python-dev`
 package, each recipe's own sysroot, and `pkg_buildpython`'s shared cache. None
 of them is a passing moment, so `make packages PKG=python-pillow` is a Pillow
 build and nothing else.
 
 It also made eighteen invisible things visible. Each package now carries its
-upstream version into the index, `anvil-moonraker` declares the thirteen it
+upstream version into the index, `strata-moonraker` declares the thirteen it
 imports, and a printer that does not want gcode thumbnails can leave the 500KB
 of Pillow uninstalled — a decision that could not previously be expressed.
 
@@ -674,14 +674,14 @@ with the most measured constraints behind them (5b's s6 prefix, 5c's CPython
 cross-build), which should go last — and both are exactly the shape
 `pkgs/lib.sh` already handles, since it was written from them.
 
-**Gate, corrected.** This used to read "the `anvil.tar.xz` built after this
+**Gate, corrected.** This used to read "the `strata.tar.xz` built after this
 phase is byte-identical to the one built before it". That cannot be the gate,
 for two independent reasons, and stating it that way meant nobody could tell a
 real regression from an expected difference:
 
 * Moving s6 to dynamic glibc changes those binaries **by design**. A tarball
   that did not change would mean the change had not happened.
-* `bin/pack.sh` builds `anvil.tar.xz` with a bare `tar -cf`, with no
+* `bin/pack.sh` builds `strata.tar.xz` with a bare `tar -cf`, with no
   `--sort=name`, `--mtime` or `--owner`. It carries filesystem order and
   per-file mtimes, so it has never been byte-reproducible and the stated gate
   could never have passed.
@@ -702,7 +702,7 @@ one top-level `payload/` tree organised by DESTINATION (`init.d/`, `bin/`,
 files. That was right when there was one owner. With 38 recipes it hid three
 different kinds of file behind identical-looking paths, and the only thing
 recording which package owned any of them was a thirty-line comment at the top
-of `pkgs/anvil-core/build.sh`.
+of `pkgs/strata-core/build.sh`.
 
 Files now live with the recipe that owns them, in one of three subtrees:
 
@@ -731,8 +731,8 @@ by a build, an unruled directory is caught by nothing.
 **prog/ and seed/ are the not-yet-packaged residue, and that is the point of
 naming them.** Both empty out on the way to the end state. `seed/` got there
 first and by a route this section did not predict: rather than a postinst
-seeding `anvil.conf.default` when the real file is absent, `anvil.conf` was
-removed outright and `seed/` left `anvil-core` with it. `prog/` empties when a
+seeding `strata.conf.default` when the real file is absent, `strata.conf` was
+removed outright and `seed/` left `strata-core` with it. `prog/` empties when a
 postinst run against a STAGING ROOT places
 `/usr/prog/PROGRAM/software/firmwareExe` as a symlink into `$MODDIR`. The second is the interesting one, and it is only possible because
 `/usr/prog` is written by a tarball this repo bakes, not by a flash we do not
@@ -742,16 +742,16 @@ tarball becomes a view of the feed" below already assumes. The trap there is
 BUILD CONTAINER's root, the staging tree gets nothing, and the build stays
 green.
 
-**Ownership followed, once the files could be seen.** `anvil-core` had held
+**Ownership followed, once the files could be seen.** `strata-core` had held
 everything of ours for no better reason than being the first recipe written,
 and with the files visible per-recipe the misfilings were obvious:
 `moonraker.conf` went to `pkgs/moonraker` with the server it configures, the
 `ff-*.cfg` to `pkgs/klipper-config`, and the two per-model chamber configs
-became `anvil-klipper-creator5-config` and `anvil-klipper-creator5pro-config`
+became `strata-klipper-creator5-config` and `strata-klipper-creator5pro-config`
 — which is the first use of `Provides`/`Conflicts` in this feed, on a virtual
-`anvil-klipper-chamber-config` that either satisfies and neither may share.
+`strata-klipper-chamber-config` that either satisfies and neither may share.
 The dependency runs from the model package to the shared one and not the
-other way: `opkg install anvil-klipper-config` would otherwise resolve the
+other way: `opkg install strata-klipper-config` would otherwise resolve the
 virtual name by picking whichever provider it found first, which is a coin
 flip between two files describing different hardware. The model is the one
 fact opkg cannot work out for itself, so it is the name you install.
@@ -761,7 +761,7 @@ or on the printer recording which machine they were for.
 
 Two flags became honest as a side effect, and both are behaviour changes worth
 knowing about. `BUILD_TOOLCHANGE=0` used to ship the toolchanger's `.cfg`
-anyway, because they rode in `anvil-core` while everything else the flag
+anyway, because they rode in `strata-core` while everything else the flag
 controls was gated; it no longer does. `BUILD_MOONRAKER=0` used to overwrite
 the printer's `moonraker.conf` with one written for a server it was not going
 to install; it no longer does, which is what `docs/building.md` already said
@@ -769,7 +769,7 @@ the flag meant.
 
 **What it cost and what it caught.** Nothing shipped changed: all 41 packages
 are byte-identical across the move. It did surface one live bug --
-HelixScreen's `printer_database.d` entry was hashed into ANVIL-CORE's
+HelixScreen's `printer_database.d` entry was hashed into STRATA-CORE's
 `PKG_STAMP_EXTRA`, so editing the json rebuilt a package that does not contain
 it and left the one that does sitting in the cache. `pkg_payload_hash` is now
 the one way a recipe keys its own files, and a recipe cannot hash somebody
@@ -785,7 +785,7 @@ installs the feed into a staging root and ships what lands there:
     ./bin/build-packages.sh                       # the feed
     opkg --conf <generated> --force-postinstall \
          install <the runtime set>                # into work/modpayload-root
-    tar -C work/modpayload-root/usr/data/anvil    # the payload
+    tar -C work/modpayload-root/usr/data/strata    # the payload
 
 Eight sections that each ran a recipe and copied its build tree are gone, and
 with them the hand-written `PKG_DEV_FILES` prune, three partial ABI gates and
@@ -850,8 +850,8 @@ to prevent.
 
 `bin/patch.sh` names twelve packages and lets `Depends` bring the rest: 31
 installed, 19 of them pulled in and marked `Auto-Installed: yes`. The feed is
-indexed (`src anvil file:$PKG_FEED` plus `opkg update`), so this is the same
-resolution an `opkg install anvil-moonraker` performs on a printer — which
+indexed (`src strata file:$PKG_FEED` plus `opkg update`), so this is the same
+resolution an `opkg install strata-moonraker` performs on a printer — which
 means the dependency metadata is exercised by every build instead of only when
 somebody tries it.
 
@@ -860,16 +860,16 @@ somebody tries it.
 still resolve a feed.
 
 **The gates reach here by absence.** A `PKG_WHEN`-gated recipe leaves no
-`.ipk` in the feed, so `BUILD_HELIX=0` simply has no `anvil-helixscreen` to
+`.ipk` in the feed, so `BUILD_HELIX=0` simply has no `strata-helixscreen` to
 install, with no `BUILD_*` flag restated outside the `pkg.conf` that owns it. The cost is that a *misspelled* root drops out
 just as quietly, which is what `test_the_payload_roots_name_real_packages`
 exists for. A missing **dependency** is still a hard error, raised by opkg.
 
 **Four roots are Recommends, a field opkg does not have.**
-`anvil-python-pillow` and `anvil-python-preprocess-cancellation` are
+`strata-python-pillow` and `strata-python-preprocess-cancellation` are
 Moonraker's thumbnail path, which `pkgs/moonraker/pkg.conf` argues out of
 `Depends` on the grounds that a printer without them still serves;
-`anvil-python-greenlet` and `anvil-python-cffi` are klippy's, and
+`strata-python-greenlet` and `strata-python-cffi` are klippy's, and
 `pkgs/klipper/pkg.conf` cannot declare them while klippy still runs under
 FlashForge's interpreter.
 
@@ -878,19 +878,19 @@ FlashForge's interpreter.
 in it: `-dev` had to be filtered by package NAME, not by "has a runtime half",
 because `execline`, `s6` and CPython ship both halves while `zlib`, `openssl`,
 `sqlite`, `expat`, `libffi`, `xz`, `bzip2`, `libarchive` and `skalibs` ship
-*only* a dev package and say so by setting `PKG_NAME=anvil-<x>-dev` outright.
+*only* a dev package and say so by setting `PKG_NAME=strata-<x>-dev` outright.
 Asking the first question installed all nine — 40 packages and 2165 ELF
 objects where there should be 31 and 154. Roots and `Depends` cannot make that
 mistake: nothing depends on a `-dev` package.
 
-The one version that cannot be left to opkg is `anvil-core`'s. Its
+The one version that cannot be left to opkg is `strata-core`'s. Its
 `PKG_VERSION` is `MOD_VER`, which defaults to today's date, so a feed built
-yesterday would resolve and install yesterday's `anvil-core` without
+yesterday would resolve and install yesterday's `strata-core` without
 complaint. `patch.sh` checks for the expected filename before installing and
 names `./bin/build-packages.sh` if it is absent.
 
 The recipes whose version is a **pin** have the opposite problem.
-`anvil-moonraker`, `anvil-klipper`, `anvil-helixscreen` and `anvil-timelapse`
+`strata-moonraker`, `strata-klipper`, `strata-helixscreen` and `strata-timelapse`
 ship files of ours beside an upstream tree, and apk decides whether to upgrade
 from the version string alone: a change under `payload/` is new bytes under an
 old name, so a printer already holding that version keeps what it has.
@@ -910,7 +910,7 @@ and they `Conflict`. opkg refuses the pair with exit 255 — measured — so
 `.install-manifest`. This is coherent with `installer/run-append.sh`: pass 1
 deletes what the *old* manifest named, including the old database, and the new
 tarball then extracts one that exactly describes the payload being extracted.
-A `.tgz` flash is a full reset of `/usr/data/anvil`.
+A `.tgz` flash is a full reset of `/usr/data/strata`.
 
 The alternatives are worse. Leaving it out defeats the point — an opkg with no
 `status` believes nothing is installed. Keeping it out of the *manifest* only
@@ -970,7 +970,7 @@ the installed machine.)
 
 **One bug fell out of it.** `PKG_EXCLUDE` was applied with `find -name`, which
 matches a basename at any depth, so `.version` deleted Mainsail's own
-`www/mainsail/.version` along with the recipe stamp. `anvil-mainsail` had been
+`www/mainsail/.version` along with the recipe stamp. `strata-mainsail` had been
 shipping without it, invisibly, because the payload was copied from
 `work/pkg` where the file survived. Making the package's contents the
 payload's contents is what surfaced it.
@@ -979,13 +979,13 @@ payload's contents is what surfaced it.
 `test_every_payload_file_is_owned_by_a_package` is the list: `.install-manifest`
 (generated), `config/moonraker-custom.conf` (user state, and arguably
 `conffiles` once the on-printer half lands), and opkg's own `var`, `var/lib`,
-`var/run`. Five entries, three of them opkg's. `anvil.conf` was a sixth until
+`var/run`. Five entries, three of them opkg's. `strata.conf` was a sixth until
 it was removed outright -- the test says so where the entry used to be, so it
 cannot come back under an exemption.
 
 ## Phase 3 — a feed over the network  *(the printer's half: done)*
 
-`bin/build-packages.sh` writes `anvil.adb` with `apk mkndx`, and **signs both
+`bin/build-packages.sh` writes `strata.adb` with `apk mkndx`, and **signs both
 it and every package** when `APK_SIGN_KEY` is set. What was missing was the
 other two thirds: a URL the printer asks, and a tree at that URL.
 
@@ -993,9 +993,9 @@ other two thirds: a URL the printer asks, and a tree at that URL.
 
     FEED_URL="${FEED_URL:-http://reforge.8941973.xyz/apk}"
 
-and `pkgs/anvil-core` generates `$MODDIR/etc/apk/repositories` from it, beside
+and `pkgs/strata-core` generates `$MODDIR/etc/apk/repositories` from it, beside
 the public key it already shipped. `bin/publish-feed.sh` writes the matching
-tree — `<arch>/anvil.adb` and the packages beside it — and the release workflow
+tree — `<arch>/strata.adb` and the packages beside it — and the release workflow
 attaches it as `reforge-apk-feed.tar.gz`, so a host can be filled from any
 release, including ones tagged before the host existed.
 
@@ -1027,7 +1027,7 @@ write its own `etc/apk/repositories` naming `/mnt` and delete it before
 tarring; it now passes `--repositories-file` with a path on the stick, which
 `apk` reads *instead of* the default (`database.c`: the default file and the
 `repositories.d` directories are consulted only when no file is named). So
-what ships is whatever `anvil-core` installed, and the build never reads it.
+what ships is whatever `strata-core` installed, and the build never reads it.
 
 **The one open piece is still certificates.** libfetch defaults to
 `SSL_VERIFY_PEER` and falls back to `SSL_CTX_set_default_verify_paths()`, which
@@ -1063,7 +1063,7 @@ will ask of it. The predicted TLS failure happened exactly as written above
 ("server certificate not trusted", measured from the printer), and the fix
 was cheaper than shipping a bundle: HelixScreen already ships
 `certs/ca-certificates.crt` on every printer, apk links OpenSSL, and OpenSSL
-reads `SSL_CERT_FILE`. `anvil-env.sh` exports it; `apk update` against the
+reads `SSL_CERT_FILE`. `strata-env.sh` exports it; `apk update` against the
 Pages feed then verifies TLS and reads the index (measured, same printer,
 same hour). `SSL_CA_CERT_FILE` — libfetch's own name — is ignored by this
 apk and was the first thing tried; it is the trap for whoever touches this
@@ -1071,11 +1071,11 @@ next.
 
 **Signing is on.** The pair lives outside every checkout (`bin/apk-keygen.sh`
 made it; `config.env` names it), `build-packages.sh` signs each package and
-the index, and the public half ships in anvil-core. The feed's first signed
+the index, and the public half ships in strata-core. The feed's first signed
 publish replaces the unsigned transport-test feed the Pages repo was born
 with.
 
-**The printer's trigger exists now too** — `bin/anvil-update.sh`
+**The printer's trigger exists now too** — `bin/strata-update.sh`
 (check/install, print-state gate, the HelixScreen user-file stash the .tgz
 installer always did), the `update-check` longrun (looks twice a day, never
 installs), and the `ff-update.cfg` macros riding the new

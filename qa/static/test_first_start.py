@@ -9,7 +9,7 @@ a total of 3 first power ons after usb install"
 
 The wizard runs on the touchscreen before HelixScreen starts (ui/run), drives
 Klipper through Moonraker one calibration at a time, and keeps its place in
-/usr/data/anvil-data/first-start.json, which the USB installer writes.
+/usr/data/strata-data/first-start.json, which the USB installer writes.
 """
 import ast
 import configparser
@@ -25,7 +25,7 @@ from lib.paths import ROOT
 
 pytestmark = pytest.mark.static
 
-BIN = ROOT / "pkgs" / "anvil-core" / "payload" / "bin"
+BIN = ROOT / "pkgs" / "strata-core" / "payload" / "bin"
 WIZARD = BIN / "strata-first-start.py"
 CFG = ROOT / "pkgs" / "klipper-config" / "payload" / "config" / "ff-calibrate.cfg"
 
@@ -534,7 +534,7 @@ def test_the_usb_install_arms_the_first_start(fs):
 
 
 def test_the_screen_service_runs_the_wizard_before_helixscreen():
-    run = (ROOT / "pkgs" / "anvil-core" / "payload" / "etc" / "s6-rc" /
+    run = (ROOT / "pkgs" / "strata-core" / "payload" / "etc" / "s6-rc" /
            "source" / "ui" / "run").read_text()
     wizard = run.index("strata-first-start.py")
     assert wizard < run.index("killall helix-screen")

@@ -50,7 +50,7 @@ ASSET_ROOT ?= $(firstword $(wildcard /mnt/c /Users /home))
 # sees the path unless it reads it here -- and the key deliberately lives
 # outside the checkout (it must never be committable), which means the only
 # mount that would have covered it is the one for this repo. Without this,
-# `make packages` with a key at the documented ~/.anvil/anvil.rsa reports that
+# `make packages` with a key at the documented ~/.strata/strata.rsa reports that
 # the file does not exist, on a machine where it plainly does.
 #
 # Read from the config file only when the environment does not already say,

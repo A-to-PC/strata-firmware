@@ -30,7 +30,7 @@ APK_BIN = ROOT / "work" / "host" / "bin" / "apk"
 # Spelled out rather than read out of common.sh, for the reason test_packages.py
 # gives: a test that derives its expectation from the thing under test cannot
 # fail when the thing under test changes.
-MODDIR = "/usr/data/anvil"
+MODDIR = "/usr/data/strata"
 ARCH = "mipsel_xburst2"
 
 # The feed's own name, for the same reason: bin/common.sh's default, spelled
@@ -38,7 +38,7 @@ ARCH = "mipsel_xburst2"
 # not a typo that ships. A FORK DOES NOT TOUCH THIS -- FEED_URL is set in
 # config.env, which this does not read.
 FEED_URL_DEFAULT = "https://a-to-pc.github.io/apk"
-INDEX_NAME = "anvil.adb"
+INDEX_NAME = "strata.adb"
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -179,7 +179,7 @@ def _payload():
     Returns rather than skips on a bare checkout, the way test_packages.py's
     payload questions do -- qa/conftest.py records that exception.
     """
-    p = ROOT / "work" / "modpayload-root" / "usr" / "data" / "anvil"
+    p = ROOT / "work" / "modpayload-root" / "usr" / "data" / "strata"
     return p if (p / "lib" / "apk" / "db" / "installed").is_file() else None
 
 
@@ -193,7 +193,7 @@ def _owned(payload):
     That record is PLAIN TEXT, not the ADB the package and index use:
     `F:<dir>` sets the current directory and each following `R:<name>` is a
     file in it. The paths are relative to the INSTALL ROOT, not to $MODDIR --
-    `F:usr`, `F:usr/data`, `F:usr/data/anvil`, and so on down. That is the
+    `F:usr`, `F:usr/data`, `F:usr/data/strata`, and so on down. That is the
     whole point of the split this migration rests on: the database lives under
     $MODDIR but the files it records land at /, so it names them from /.
     """
@@ -244,7 +244,7 @@ def test_every_payload_file_is_owned_by_a_package():
             if rel.startswith(MODDIR + "/lib/apk") or rel.startswith(MODDIR + "/etc/apk"):
                 continue
             # The compiled s6-rc database. case-build-payload.sh runs
-            # s6-rc-compile over the source tree anvil-core ships, AFTER the
+            # s6-rc-compile over the source tree strata-core ships, AFTER the
             # payload is installed, so it describes the payload and cannot be
             # finished before the payload is. The SOURCE it is compiled from
             # is package-owned and checked like everything else.
@@ -282,11 +282,11 @@ def test_the_default_feed_url_is_the_project_s_own():
     assert default == FEED_URL_DEFAULT, (
         "bin/common.sh points printers at %r and this test expects %r. If the "
         "move is deliberate, change it here too -- and remember that machines "
-        "already in the field keep asking the old host until an anvil-core "
+        "already in the field keep asking the old host until an strata-core "
         "naming the new one reaches them THROUGH the old one."
         % (default, FEED_URL_DEFAULT))
     assert not default.endswith("/"), (
-        "$FEED_URL must not end in a slash: anvil-core builds the entry as "
+        "$FEED_URL must not end in a slash: strata-core builds the entry as "
         "$FEED_URL/$IPK_ARCH/%s and a double slash is a different URL to a "
         "web server." % INDEX_NAME)
 
@@ -302,7 +302,7 @@ def test_the_payload_knows_where_its_updates_come_from():
     It is a PACKAGE MEMBER and not a leftover of the build, so an upgrade can
     repoint it. The replica writes its own bootstrap entry naming the stick,
     but through --repositories-file, which is why what ships here is
-    anvil-core's and not the stick's.
+    strata-core's and not the stick's.
     """
     payload = _payload()
     if payload is None:
@@ -311,7 +311,7 @@ def test_the_payload_knows_where_its_updates_come_from():
     repos = payload / "etc" / "apk" / "repositories"
     assert repos.is_file(), (
         "the payload has no %s/etc/apk/repositories, so a printer installed "
-        "from it would not know that a feed exists. anvil-core generates it "
+        "from it would not know that a feed exists. strata-core generates it "
         "from $FEED_URL." % MODDIR)
 
     entries = [ln.strip() for ln in repos.read_text().splitlines()
@@ -322,7 +322,7 @@ def test_the_payload_knows_where_its_updates_come_from():
     assert url.startswith(("http://", "https://")), (
         "the shipped feed entry is %r, which is not a URL a printer can "
         "fetch. A path here means the build shipped its own bootstrap entry "
-        "-- the one naming the USB stick -- instead of anvil-core's." % url)
+        "-- the one naming the USB stick -- instead of strata-core's." % url)
     assert url.endswith("/%s/%s" % (ARCH, INDEX_NAME)), (
         "the shipped feed entry is %r. It has to end /%s/%s: apk reads an "
         "entry ending .adb as a v3 index in place with the packages beside "
@@ -380,7 +380,7 @@ def test_the_payload_is_dependency_closed():
             if dep.startswith("!"):
                 continue
             name = dep.split("=")[0].split("<")[0].split(">")[0].split("~")[0]
-            if name and name.startswith("anvil-") and name not in installed:
+            if name and name.startswith("strata-") and name not in installed:
                 missing.append("%s needs %s" % (pkg, name))
 
     assert not missing, (
@@ -528,7 +528,7 @@ def _recipes_built(key=None):
 
 
 @pytest.mark.parametrize("recipe", [p.parent.name for p in _recipes()])
-@pytest.mark.parametrize("key", ["", "/nonexistent/anvil.rsa"])
+@pytest.mark.parametrize("key", ["", "/nonexistent/strata.rsa"])
 def test_a_recipe_reads_with_no_signing_key(recipe, key):
     """A bare checkout has no signing key, and that is the CI case.
 
@@ -536,7 +536,7 @@ def test_a_recipe_reads_with_no_signing_key(recipe, key):
     pkg.conf inside it, so a substitution that FAILS in a recipe kills the
     whole run -- before a single package is emitted, and with nothing on
     stderr if the recipe redirected it. That is what
-    `sha256sum "${APK_SIGN_KEY:-/dev/null}.pub" | cut` did in anvil-core: the
+    `sha256sum "${APK_SIGN_KEY:-/dev/null}.pub" | cut` did in strata-core: the
     missing file made sha256sum non-zero, pipefail made the pipeline
     non-zero, and `make packages` exited 1 having said only that it had
     sealed a cache entry. Every signed build passed, which is why it reached
@@ -582,7 +582,7 @@ def test_the_signing_key_does_not_change_which_recipes_exist():
     describe the same set of packages.
     """
     unsigned = _recipes_built()
-    signed = _recipes_built("/nonexistent/anvil.rsa")
+    signed = _recipes_built("/nonexistent/strata.rsa")
     assert unsigned == signed, (
         "the recipe list changes with APK_SIGN_KEY: %r appear only unsigned, "
         "%r only signed"
@@ -604,12 +604,12 @@ def test_the_build_container_can_see_a_key_outside_the_checkout(tmp_path):
     Asked of `make -n`, which needs no docker: the question is only what the
     command line would be.
     """
-    key = tmp_path / "keys" / "anvil.rsa"
+    key = tmp_path / "keys" / "strata.rsa"
     key.parent.mkdir()
     key.write_text("not a key, only a path that exists")
 
     cfg = tmp_path / "config.env"
-    cfg.write_text('MOD_NAME=anvil\nAPK_SIGN_KEY="%s"\n' % key)
+    cfg.write_text('MOD_NAME=strata\nAPK_SIGN_KEY="%s"\n' % key)
 
     env = dict(os.environ)
     env.pop("APK_SIGN_KEY", None)
@@ -652,9 +652,9 @@ def _workflow_mod_vers():
 
 
 def test_every_workflow_version_is_one_apk_can_parse():
-    """anvil-core's version is MOD_VER, and CI sets it.
+    """strata-core's version is MOD_VER, and CI sets it.
 
-    test_every_version_is_one_apk_can_parse asks the RECIPES, and anvil-core
+    test_every_version_is_one_apk_can_parse asks the RECIPES, and strata-core
     answers with whatever config.env happens to say on the machine running the
     test -- a date, locally, which is always valid. It cannot see that ci.yml
     writes `MOD_VER=ci`, which apk rejects: a version has to start with a

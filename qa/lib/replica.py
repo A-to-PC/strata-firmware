@@ -455,7 +455,7 @@ def installed_image(config=None, on_output=None):
     base = resolve_image(config, docker)
     pkg = mod_package(config)
 
-    tag = "creator5-printer-anvil:%s" % _md5(pkg)[:12]
+    tag = "creator5-printer-strata:%s" % _md5(pkg)[:12]
     have = subprocess.run([docker, "image", "inspect", tag],
                           capture_output=True)
     if have.returncode == 0:
@@ -553,22 +553,22 @@ def start(config=None, base_pkg=None, packages=None, setup_timeout=600,
         # be one mount of a top-level payload/ directory. It is two now, and
         # entrypoint.sh reassembles /tmp/payload out of them, because the
         # files a case script reaches for are split across two roles:
-        # anvil-core's $MODDIR overlay, and Klipper's launcher, which goes to
-        # /usr/prog. A third mount of anvil-core's seed/ went with anvil.conf.
+        # strata-core's $MODDIR overlay, and Klipper's launcher, which goes to
+        # /usr/prog. A third mount of strata-core's seed/ went with strata.conf.
         #
         # Reassembled rather than re-pointed on purpose. Every case script
         # copies out of /tmp/payload with `2>/dev/null` -- a path that stops
         # resolving does not fail there, it copies nothing and the case runs
         # green against an empty $MODDIR. Keeping the assembled tree byte-for
         # -byte what it was means none of those copies had to be touched.
-        "-v", "%s/pkgs/anvil-core/payload:/payload:ro" % ROOT,
+        "-v", "%s/pkgs/strata-core/payload:/payload:ro" % ROOT,
         # entrypoint.sh reads start.sh out of here. It lived in
         # pkgs/klipper/prog until the recipes were reorganised; docker
         # CREATES a missing bind source as a root-owned empty dir, so a
         # stale path here did not fail -- it silently mounted nothing and
         # grew a pkgs/klipper/prog that no recipe owned and no user could
         # delete.
-        "-v", "%s/pkgs/anvil-core/payload/prog:/payload-klipper:ro" % ROOT,
+        "-v", "%s/pkgs/strata-core/payload/prog:/payload-klipper:ro" % ROOT,
         "-e", "FF_KEY=%s" % config.ff_key,
         "-e", "BASE_PKG=%s" % ("/pkgs/base.tgz" if base_pkg else ""),
         "-e", "PKGS=%s" % "".join(" %s=/pkgs/%s" % (n, n) for n in packages),

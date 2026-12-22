@@ -194,7 +194,7 @@ def _words(script):
             if len(w) > 1 and w[0] in "XYFIJ"}
 
 
-def load(path=MODULE, name="anvil_ff_toolchange_timing"):
+def load(path=MODULE, name="strata_ff_toolchange_timing"):
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -478,7 +478,7 @@ def _head_module(tmp_path):
         pytest.skip("git history not available")
     path = tmp_path / "ff_toolchange_head.py"
     path.write_text(text, encoding="utf-8")
-    return load(path, "anvil_ff_toolchange_head")
+    return load(path, "strata_ff_toolchange_head")
 
 
 ALL_OFF = {"fast_change": False}

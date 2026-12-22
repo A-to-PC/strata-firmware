@@ -1,10 +1,10 @@
 #!/bin/sh
 # Re-run the link pass after this package's payload has landed.
 #
-# WHY THIS PACKAGE NEEDS IT. anvil-link-prog.sh restores FlashForge's chelper
+# WHY THIS PACKAGE NEEDS IT. strata-link-prog.sh restores FlashForge's chelper
 # from $MODDIR/prog/stock-chelper, and that directory is shipped HERE -- it is
-# a MIPS c_helper.so beside its sources, so it cannot live in anvil-core,
-# which is Architecture: all. anvil-core's own postinst calls the script too,
+# a MIPS c_helper.so beside its sources, so it cannot live in strata-core,
+# which is Architecture: all. strata-core's own postinst calls the script too,
 # and opkg installs it first: on an upgrade that lands a new stock-chelper,
 # that earlier pass ran before the file existed.
 #
@@ -12,10 +12,10 @@
 # without touching anything when the live copy is already FlashForge's.
 set -e
 
-MODDIR=/usr/data/anvil
+MODDIR=/usr/data/strata
 
-if [ -x "$MODDIR/bin/anvil-link-prog.sh" ]; then
-    "$MODDIR/bin/anvil-link-prog.sh"
+if [ -x "$MODDIR/bin/strata-link-prog.sh" ]; then
+    "$MODDIR/bin/strata-link-prog.sh"
 fi
 
 exit 0

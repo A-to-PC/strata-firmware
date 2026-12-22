@@ -23,7 +23,7 @@ REPO="${REPO:-/home/shish/firmware/.claude/worktrees/s6-vs-runit}"
 TOOLCHAIN_HOST="$REPO/work/.mips-toolchain/mips-gcc720-glibc229"
 SODIUM_VER="${SODIUM_VER:-1.0.20}"
 SODIUM_SHA256=ebb65ef6ca439333c2bb41a0c1990587288da07f6c7fd07cb3a18cc18d30ce19
-PREFIX=/usr/data/anvil
+PREFIX=/usr/data/strata
 
 if [ "${1:-}" != "--in-container" ]; then
     [ -x "$TOOLCHAIN_HOST/bin/mips-linux-gnu-gcc" ] || {

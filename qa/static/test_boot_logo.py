@@ -17,8 +17,8 @@ from lib.paths import ROOT
 
 pytestmark = pytest.mark.static
 
-BIN = ROOT / "pkgs" / "anvil-core" / "payload" / "bin"
-SHIPPED_LOGO = (ROOT / "pkgs" / "anvil-core" / "payload" / "etc" /
+BIN = ROOT / "pkgs" / "strata-core" / "payload" / "bin"
+SHIPPED_LOGO = (ROOT / "pkgs" / "strata-core" / "payload" / "etc" /
                 "branding" / "boot-logo.bin")
 
 
@@ -35,7 +35,7 @@ def _load(name, path):
 
 @pytest.fixture(scope="module")
 def ffscreen():
-    return _load("anvil_ffscreen", BIN / "ffscreen.py")
+    return _load("strata_ffscreen", BIN / "ffscreen.py")
 
 
 def _logo_file(path, ffscreen, width, height):
@@ -193,7 +193,7 @@ def test_the_shipped_logo_loads_and_is_blended_onto_the_background(ffscreen):
 
 
 def test_ff_startup_draws_the_shipped_logo(tmp_path):
-    startup = _load("anvil_ff_startup_logo", BIN / "ff-startup.py")
+    startup = _load("strata_ff_startup_logo", BIN / "ff-startup.py")
     assert startup.TITLE == "STRATA FIRMWARE"
     from pathlib import Path
     assert Path(startup.LOGO).resolve() == SHIPPED_LOGO.resolve()
@@ -203,8 +203,8 @@ def test_the_first_frame_matches_ff_startups(tmp_path):
     """firmwareExe paints the very first frame of every boot; ff-startup.py
     takes over seconds later. A different title or a missing logo there is
     the screen visibly changing its mind."""
-    startup = _load("anvil_ff_startup_first", BIN / "ff-startup.py")
-    text = (ROOT / "pkgs" / "anvil-core" / "payload" / "prog" /
+    startup = _load("strata_ff_startup_first", BIN / "ff-startup.py")
+    text = (ROOT / "pkgs" / "strata-core" / "payload" / "prog" /
             "firmwareExe").read_text()
     call = text[text.index("\nsplash --title"):]
     call = call[:call.index("\n\n")]

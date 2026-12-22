@@ -1,0 +1,81 @@
+diff -ru a/moonraker_obico/app.py b/moonraker_obico/app.py
+--- a/moonraker_obico/app.py
++++ b/moonraker_obico/app.py
+@@ -27,7 +27,8 @@
+ from .moonraker_conn import MoonrakerConn, Event
+ from .server_conn import ServerConn
+ from .tunnel import LocalTunnel
+-from .printer_discovery import PrinterDiscovery, StubMoonrakerConn
++# strata: imported where used -- printer_discovery needs flask, which this
++# printer does not ship; the agent is only ever started already linked.
+ from .client_conn import ClientConn
+ from .passthru_targets import PassthruExecutor, FileDownloader, Printer, MoonrakerApi, FileOperations
+ from .redaction import redact_sensitive_data, redact_text
+@@ -98,6 +99,7 @@
+         _logger.info('moonraker-obico config:\n{}'.format(redact_sensitive_data(config_dict)))
+ 
+         if args.dev_mode:
++            from .printer_discovery import StubMoonrakerConn
+             self.moonrakerconn = StubMoonrakerConn()
+         else:
+             self.moonrakerconn = MoonrakerConn(config, self.sentry, self.push_event,)
+@@ -106,6 +108,7 @@
+             self.moonrakerconn.add_remote_event_handler('relink_obico', self.relink_obico)
+ 
+         if not config.server.auth_token:
++            from .printer_discovery import PrinterDiscovery
+             discovery = PrinterDiscovery(config, self.sentry, moonrakerconn=self.moonrakerconn)
+             discovery.start_and_block()
+             config.load_from_config_file() # PrinterDiscovery may or may not have succeeded. Reload from the file to make sure auth_token is loaded
+@@ -457,7 +460,9 @@
+         if self.model and self.model.config and self.model.config._config:
+             self.model.config._config.remove_option('server', 'auth_token')
+             self.model.config.write()
+-            subprocess.call(["systemctl", "restart", "moonraker-obico"])
++            # strata: no systemd here. s6 restarts the agent when it ends,
++            # and its run script waits until the printer is linked again.
++            signal.raise_signal(signal.SIGTERM)
+         else:
+             _logger.warning('Not linked or not connected to server. Ignoring re-linking request.')
+ 
+diff -ru a/moonraker_obico/webcam_stream.py b/moonraker_obico/webcam_stream.py
+--- a/moonraker_obico/webcam_stream.py
++++ b/moonraker_obico/webcam_stream.py
+@@ -164,8 +164,9 @@
+ 
+         except JanusNotFoundException as e:
+             streaming_error = redact_text(e)
+-            _logger.warning('{} Webcam is now streaming in 0.1FPS.'.format(redact_text(e)))
+-            self.send_streaming_failed_event(info_url='https://obico.io/docs/user-guides/webcam-install-janus/')
++            # strata: no Janus is built for this printer, so snapshots are the
++            # expected mode -- logged, not posted to the owner as a failure.
++            _logger.info('No Janus on this printer; the webcam is sent as snapshots.')
+             self.shutdown()
+             # When Janus is not found, we will stream the primary camera in 0.1FPS. This provides a better user experience, and is compatible with old mobile app versions
+             normalized_webcams = [self.normalized_webcam_dict(webcam) for webcam in self.webcams if webcam.is_primary_camera]
+diff -ru a/moonraker_obico/moonraker_conn.py b/moonraker_obico/moonraker_conn.py
+--- a/moonraker_obico/moonraker_conn.py
++++ b/moonraker_obico/moonraker_conn.py
+@@ -143,9 +143,10 @@
+ 
+     @backoff.on_exception(backoff.expo, Exception, max_value=60)
+     def ensure_api_key(self):
+-        if not self.app_config.moonraker.api_key:
+-            _logger.warning('api key is unset, trying to fetch one')
+-            self.app_config.moonraker.api_key = self.api_get('access/api_key', raise_for_status=True)
++        # strata: the agent runs on the printer, a trusted client of a Moonraker
++        # with API keys switched off, and that Moonraker refuses any request
++        # that carries a key (401). With no api_key configured, send none.
++        return
+ 
+     @backoff.on_exception(backoff.expo, Exception, max_value=60, on_backoff=_log_server_info_failure)
+     def get_server_info(self):
+@@ -280,7 +281,7 @@
+                     self.ensure_api_key()
+ 
+                     if not self.conn or not self.conn.connected():
+-                        header=['X-Api-Key: {}'.format(self.app_config.moonraker.api_key), ]
++                        header=['X-Api-Key: {}'.format(self.app_config.moonraker.api_key), ] if self.app_config.moonraker.api_key else []
+                         self.conn = WebSocketClient(
+                                     url=self.app_config.moonraker.ws_url(),
+                                     header=header,

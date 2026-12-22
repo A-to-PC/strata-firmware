@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Make the keypair the package feed is signed with.
 #
-#     ./bin/apk-keygen.sh ~/.anvil/anvil.rsa
+#     ./bin/apk-keygen.sh ~/.strata/strata.rsa
 #
 # Writes the private key at the path given and the public half beside it as
 # <path>.pub, then tells you the two lines to add.
@@ -22,7 +22,7 @@ set -euo pipefail
 KEY=${1:-}
 [ -n "$KEY" ] || {
     echo "usage: ./bin/apk-keygen.sh <path-to-private-key>" >&2
-    echo "   e.g. ./bin/apk-keygen.sh ~/.anvil/anvil.rsa" >&2
+    echo "   e.g. ./bin/apk-keygen.sh ~/.strata/strata.rsa" >&2
     exit 1; }
 
 [ -e "$KEY" ] && {
@@ -44,6 +44,6 @@ echo "Add to config.env:"
 echo "    APK_SIGN_KEY=\"$KEY\""
 echo
 echo "The public half is copied into the feed's trust directory by"
-echo "bin/build-packages.sh and ships in anvil-core, so printers can verify"
+echo "bin/build-packages.sh and ships in strata-core, so printers can verify"
 echo "what they are offered. Keep the private key; there is no way to reissue"
 echo "it to a printer except by flashing a .tgz."

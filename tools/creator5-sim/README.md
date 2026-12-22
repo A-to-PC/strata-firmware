@@ -246,9 +246,9 @@ loaded copy. Stock `printer.motor.cfg` does not need to be edited.
 
 To apply the movement changes as well, copy the updated
 `pkgs/klipper/payload/klipper/klippy/extras/ff_toolchange.py` to
-`/usr/data/anvil/klipper/klippy/extras/ff_toolchange.py` and merge the following
+`/usr/data/strata/klipper/klippy/extras/ff_toolchange.py` and merge the following
 into the existing `[ff_toolchange]` section of
-`/usr/data/anvil-data/config/ff-toolchange.cfg`. Those are this mod's standard
+`/usr/data/strata-data/config/ff-toolchange.cfg`. Those are this mod's standard
 paths; use the files loaded by your running Klipper installation if different.
 Keep the unit's dock and nozzle calibration in `printer.cfg`.
 

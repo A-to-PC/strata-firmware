@@ -38,8 +38,8 @@ nothing" — so pick the file whose name matches your machine on the
 
 | Your printer | The file |
 |---|---|
-| Creator 5 | `Creator5-anvil-<date>.tgz` |
-| Creator 5 Pro | `Creator5Pro-anvil-<date>.tgz` |
+| Creator 5 | `Creator5-strata-<date>.tgz` |
+| Creator 5 Pro | `Creator5Pro-strata-<date>.tgz` |
 
 Not sure which you have? On the printer: **Settings → About**.
 
@@ -93,7 +93,7 @@ to stock whenever you want it back.
 6. **Reboot manually.** Turn the power switch on the right side of the
    printer, near the power cable, off and on again.
 7. **Pull the stick** once it has rebooted — your root password is on it, in
-   `anvil-password.txt`.
+   `strata-password.txt`.
 
 The boot after that one is the long one, and it is the mod's rather than
 FlashForge's: a progress bar on a plain screen, for a minute or two, before
@@ -157,7 +157,7 @@ Mainsail as AA, AB and AC (see [Calibration order](calibration-order.md)).
 ## Your root password
 
 The first install picks a random root password for your printer and writes it
-to `anvil-password.txt` on the stick you flashed from. Read it, save it
+to `strata-password.txt` on the stick you flashed from. Read it, save it
 somewhere safe, and delete the file from the stick.
 
 * If the stick is not writable, no password is set at all — the install log
@@ -183,11 +183,11 @@ mod-owned base config replaces it with `[heater_fan dc24v_ctl]` on the same
 pin. Your other settings and `SAVE_CONFIG` data are left in place.
 
 The first flash does copy it. Reforge keeps its Klipper config in a directory
-of its own, `/usr/data/anvil-data/config`, and seeds it once with your
+of its own, `/usr/data/strata-data/config`, and seeds it once with your
 `printer.cfg` and the config files beside it, calibration and all. That copy is
 the live one from then on; FlashForge's `/usr/data/config` is left untouched,
 which is what lets you flash back to stock cleanly. If you ever edit
-`printer.cfg` by hand, edit the one in `/usr/data/anvil-data/config`.
+`printer.cfg` by hand, edit the one in `/usr/data/strata-data/config`.
 
 Then work through [Your first print](first-print.md), in order, with the
 emergency stop within reach: it starts with the checks that say whether the

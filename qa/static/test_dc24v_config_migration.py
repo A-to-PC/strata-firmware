@@ -5,8 +5,8 @@ import pytest
 from lib.paths import ROOT
 
 
-SCRIPT = (ROOT / "pkgs" / "anvil-core" / "payload" / "bin" /
-          "anvil-migrate-printer-config.sh")
+SCRIPT = (ROOT / "pkgs" / "strata-core" / "payload" / "bin" /
+          "strata-migrate-printer-config.sh")
 
 
 def migrate(path):

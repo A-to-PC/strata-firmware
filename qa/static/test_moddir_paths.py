@@ -45,7 +45,7 @@ GUARD = re.compile(r"\[\s+-[fxdesr]\s+\$\{?MODDIR\}?/([A-Za-z0-9_.][A-Za-z0-9_./
 
 # Not shipped by any package, and correctly so.
 ALLOWED = {
-    # Inside anvil-helixscreen's upstream tarball, which pkgs/helixscreen
+    # Inside strata-helixscreen's upstream tarball, which pkgs/helixscreen
     # unpacks at build time -- so it is shipped, just not committed here.
     "helixscreen/bin/helix-launcher.sh",
 }

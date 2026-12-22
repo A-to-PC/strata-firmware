@@ -52,7 +52,7 @@ own `/usr/prog/app_startup.sh`, off a genuine FAT filesystem on `/dev/sda1`,
 exactly as a user installs it from a USB stick.
 
 An earlier version of this tree had `install-payload.sh`, which copied
-`payload/*.sh` and `pkgs/anvil-core/payload/init.d/S*` into `$MODDIR` by hand —
+`payload/*.sh` and `pkgs/strata-core/payload/init.d/S*` into `$MODDIR` by hand —
 the same shape `case-services.sh` used. Two things are wrong with it:
 
 - It is a **second implementation of the install**, so everything downstream
@@ -66,11 +66,11 @@ the same shape `case-services.sh` used. Two things are wrong with it:
   before it could mean anything.
 
 Installing for real fixes both at once, and deletes the stand-in. Compare what
-lands in `/usr/data/anvil`:
+lands in `/usr/data/strata`:
 
 | hand-placed | really installed |
 |---|---|
-| `anvil-env.sh anvil-service.sh anvil.conf init.d etc/s6` | `VERSION anvil-env.sh anvil-service.sh anvil.conf bin config etc helixscreen init.d lib libexec moonraker nginx www` |
+| `strata-env.sh strata-service.sh strata.conf init.d etc/s6` | `VERSION strata-env.sh strata-service.sh strata.conf bin config etc helixscreen init.d lib libexec moonraker nginx www` |
 
 `bin`, `lib` and `libexec` are the cross-built s6 and CPython 3.13. No amount
 of copying a recipe's files produces them.
@@ -142,11 +142,11 @@ The install is the machine's own shell under qemu, so it is baked into an image
 the same trick `build-printer-image.sh` uses for the stock baseline:
 
 ```
-qa: baking creator5-printer-anvil:ce5f8271ccca from monstrofil/creator5-printer:latest
-    (Creator5Pro-anvil-20260827b.tgz) -- once per package, then cached
+qa: baking creator5-printer-strata:ce5f8271ccca from monstrofil/creator5-printer:latest
+    (Creator5Pro-strata-20260827b.tgz) -- once per package, then cached
 install: booting /usr/prog/app_startup.sh with the package on /dev/sda1
 install: the machine's own updater installed the package
-qa-bake: mod installed, VERSION anvil-env.sh anvil-service.sh ... lib libexec moonraker nginx www
+qa-bake: mod installed, VERSION strata-env.sh strata-service.sh ... lib libexec moonraker nginx www
 ```
 
 Rebuild the package and the md5 changes, so the next run bakes again rather
@@ -154,7 +154,7 @@ than testing yesterday's build. That is deliberately not a hand-written
 staleness check, because those are the ones that eventually get it wrong.
 
 `qa/replica/actions/bake.sh` refuses to run with `USB_STICK` unset, and fails if
-`/parts/data/anvil` is absent afterwards — a bake whose chroot unmounted early
+`/parts/data/strata` is absent afterwards — a bake whose chroot unmounted early
 would otherwise commit a *stock* machine under a name saying it has the mod,
 and every test built on it would assert against firmware it was not told it had.
 
@@ -270,7 +270,7 @@ nothing:
 - **The install log double-counts.** FlashForge's `run.sh` runs under `set -x`
   and `run-append.sh` is spliced into it, so every `echo` appears twice -- once
   as the `+ echo ...` trace and once as output. Counting a string in
-  `/usr/data/anvil-install.log` says two on one occurrence.
+  `/usr/data/strata-install.log` says two on one occurrence.
 - **`/usr/bin/od` takes neither `-A` nor `-t`**, and `busybox od` resolves to
   the same binary, so the usual `od -An -tx1` returns a usage error -- which,
   parsed as bytes, is an empty list rather than a loud failure. `xxd -p` is
@@ -312,7 +312,7 @@ captured output, in the static lane, with no docker involved.
 ## What phase 8 did to both suites
 
 `docs/notes/80-s6-migration.md` phase 8 deleted `payload/init.d/` and
-`payload/anvil-service.sh` and made the boot a compiled s6-rc database. That is
+`payload/strata-service.sh` and made the boot a compiled s6-rc database. That is
 not a refactor the suites can be patched through: a large part of what they
 assert no longer exists to be asserted.
 
@@ -352,13 +352,13 @@ booting the database rather than reading it.
 ### The gates phase 8 killed have been retired
 
 These `case-*.sh` asserted deleted architecture -- they drove `$MODDIR/init.d/S*`
-or sourced `anvil-service.sh`, neither of which exists. The decision was made
+or sourced `strata-service.sh`, neither of which exists. The decision was made
 against real output, not against a reading of the scripts:
 
 ```
-make test-services  ->  FAIL  the payload ships no anvil-service.sh -- every service aborts
+make test-services  ->  FAIL  the payload ships no strata-service.sh -- every service aborts
 make test-nginx     ->  FAIL  the payload has no etc/s6/nginx/ -- nothing to supervise
-                        cp: can't stat '/tmp/payload/anvil-service.sh'
+                        cp: can't stat '/tmp/payload/strata-service.sh'
 ```
 
 | retired | lines | asserted | where that lives now |
@@ -527,7 +527,7 @@ name resolves to on a `PATH`:
   a cross build resolving to an x86_64 manylinux wheel, which is present on
   disk and raises on import.
 - nothing in `$MODDIR/bin` shadows FlashForge's `python3`, asked with
-  `command -v` after sourcing `anvil-env.sh` -- which is the file that
+  `command -v` after sourcing `strata-env.sh` -- which is the file that
   *prepends* `$MODDIR/bin` to `PATH` and therefore creates the hazard.
 - CPython's dev half (headers, pkgconfig, `config-3.13-*`) did not ship.
 - the ship boundary: no file on the installed printer is byte-identical to one

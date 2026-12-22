@@ -13,7 +13,7 @@ own header: the boring part that has already bitten us. moonrakerDaemon shipped
 broken because /usr/prog/Python-3.8.2/bin/python3 does not start without
 LD_LIBRARY_PATH and was only ever launched from a script that exported it. So
 this runs the command lines the printer really runs, in the environment the
-shipped anvil-env.sh really sets, on the interpreter FF_PYTHON really names,
+shipped strata-env.sh really sets, on the interpreter FF_PYTHON really names,
 and asserts that the interpreter starts, that the script's imports resolve on
 it, that it reports EVERY port it could not open by name, and that each caller
 gets an exit status it can act on.
@@ -56,7 +56,7 @@ import pytest
 
 pytestmark = pytest.mark.replica
 
-MODDIR = "/usr/data/anvil"
+MODDIR = "/usr/data/strata"
 SCRIPT = MODDIR + "/bin/ff_mcu_bringup.py"
 STARTUP = MODDIR + "/bin/ff-startup.py"
 PY = MODDIR + "/bin/python3.13"
@@ -71,9 +71,9 @@ PORTS = ("/dev/ttyS4", "/dev/ttyS5", "/dev/ttyS7")
 # than retyped. A copy would agree with the printer right up until one of them
 # changed, and proving the bring-up runs in an environment the printer never
 # uses is worse than not proving it. MODDIR first, because that is what
-# anvil-env.sh's own FF_PYTHON line reads -- and the s6-rc `mcu-bringup` up
+# strata-env.sh's own FF_PYTHON line reads -- and the s6-rc `mcu-bringup` up
 # script sets it the same way.
-ENV = "MODDIR=%s\n. $MODDIR/anvil-env.sh\n" % MODDIR
+ENV = "MODDIR=%s\n. $MODDIR/strata-env.sh\n" % MODDIR
 
 # Short deadline: every port fails to open on the first pass here, so the run
 # is over immediately and this only bounds the damage if that ever stops being
@@ -112,7 +112,7 @@ def test_the_shipped_environment_names_our_own_interpreter(box):
     caught with its MODDIR alias: a $MODDIR that is not set resolves this to
     the empty-prefix "/bin/python3.13" and every caller then runs nothing."""
     got = _run(box, 'echo "$FF_PYTHON"').first_line
-    assert got == PY, "anvil-env.sh resolves FF_PYTHON to %r, not %s" % (got, PY)
+    assert got == PY, "strata-env.sh resolves FF_PYTHON to %r, not %s" % (got, PY)
 
 
 def test_the_interpreter_it_names_actually_starts(box):
@@ -197,7 +197,7 @@ def test_it_runs_with_no_environment_at_all(box):
     FF_PYTHON is our 3.13, linked --disable-shared against static libraries, so
     unlike FlashForge's 3.8.2 it needs nothing exported to start. That is worth
     holding: it means a bring-up run from a bare ssh session, from cron, or from
-    an s6 `up` that forgot to source anvil-env.sh still reports on the boards
+    an s6 `up` that forgot to source strata-env.sh still reports on the boards
     instead of dying with a loader error. If a future build makes the
     interpreter need a library path again, this is where it goes red, and the
     fix is a dependency to stop shipping dynamically -- not an export.

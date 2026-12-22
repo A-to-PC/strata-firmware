@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # moonraker-timelapse -- two files out of the pinned tarball. Nothing is
-# compiled, and the encoder is anvil-ffmpeg's problem, not this recipe's.
+# compiled, and the encoder is strata-ffmpeg's problem, not this recipe's.
 #
 # UPSTREAM'S scripts/install.sh IS NOT USED: it clones into a home directory,
 # symlinks into a Moonraker checkout, appends to live config and registers an
@@ -26,14 +26,14 @@ _src="$PKG_WORK/src/moonraker-timelapse-$TIMELAPSE_VERSION"
 [ -f "$_src/klipper_macro/timelapse.cfg" ] || pkg_die \
     "timelapse: no klipper_macro/timelapse.cfg in $(basename "$TIMELAPSE_TGZ")"
 
-# Inside anvil-moonraker's directory, because Moonraker resolves a component
+# Inside strata-moonraker's directory, because Moonraker resolves a component
 # with import_module(".components.<name>", "moonraker") and looks nowhere else.
 # Two packages, different files, one directory -- apk is content, and
-# anvil-moonraker's Depends orders the install.
+# strata-moonraker's Depends orders the install.
 pkg_stage "$_src/component/timelapse.py" "moonraker/components/timelapse.py"
 
-# $MODDIR/config is a staging directory: anvil-link-prog.sh COPIES every
-# .cfg in it into /usr/data/anvil-data/config, the mod's own config directory,
+# $MODDIR/config is a staging directory: strata-link-prog.sh COPIES every
+# .cfg in it into /usr/data/strata-data/config, the mod's own config directory,
 # where printer.base.cfg's [include timelapse.cfg] resolves. Copies, because
 # Moonraker 403s symlinks out of its config root; control/postinst re-runs
 # the copy pass, so an `apk upgrade` of this package still changes what

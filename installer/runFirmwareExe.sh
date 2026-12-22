@@ -30,8 +30,8 @@
 
 WORK_DIR=`dirname $0`
 RUN_DIR=/usr/prog/PROGRAM
-MODDIR=/usr/data/anvil
-LOG=/usr/data/anvil-install.log
+MODDIR=/usr/data/strata
+LOG=/usr/data/strata-install.log
 
 # Rewritten by bin/pack.sh from the stock package's own MACHINE=/PID= values.
 # The names and the line shape matter: bin/unpack.sh, bin/pack.sh and
@@ -53,7 +53,7 @@ MOD_PW_AUTO=0
 MOD_ROOT_PW_HASH=''
 
 # Rewritten by bin/pack.sh: how many entries tar lists when it unpacks
-# anvil.tar.xz, which is what the panel's progress bar counts against. 0 in the
+# strata.tar.xz, which is what the panel's progress bar counts against. 0 in the
 # checkout, and 0 means no bar: start.img stays up for the whole install.
 MOD_ENTRIES=0
 
@@ -167,7 +167,7 @@ elif ver_lt "$STOCK_VER" "$MIN_STOCK_VER"; then
     # /mnt is where app_startup.sh mounted it, and where the installer leaves
     # the root password too.
     if [ -d /mnt ]; then
-        {   echo "anvil -- this package was NOT installed"
+        {   echo "strata -- this package was NOT installed"
             echo
             echo "This printer is running FlashForge firmware $STOCK_VER, and this"
             echo "package needs $MIN_STOCK_VER or newer. On older firmware the board"
@@ -180,7 +180,7 @@ elif ver_lt "$STOCK_VER" "$MIN_STOCK_VER"; then
             echo "  2. Flash this package again."
             echo
             echo "Nothing on the printer was changed. It boots as it did before."
-        } > /mnt/anvil-NOT-INSTALLED.txt 2>/dev/null
+        } > /mnt/strata-NOT-INSTALLED.txt 2>/dev/null
         sync
     fi
     exit 1
@@ -200,6 +200,19 @@ mkdir -p "$MODDIR"
 exec >>"$LOG" 2>&1
 STAMP=`date +%Y%m%d-%H%M%S 2>/dev/null || echo manual`
 echo "=== mod install $STAMP ==="
+
+# One-off move from the firmware's old name. Before this release the user's own state
+# (printer.cfg, calibration, saved settings, first-start state) lived in
+# /usr/data/anvil-data. Carry it across once, so a reinstall keeps it; the old
+# program folder /usr/data/anvil is left where it is and nothing uses it.
+OLD_DATA=/usr/data/anvil-data
+if [ -d "$OLD_DATA" ] && [ ! -e /usr/data/strata-data ]; then
+    if mv "$OLD_DATA" /usr/data/strata-data; then
+        echo "moved $OLD_DATA to /usr/data/strata-data"
+    else
+        echo "!! could not move $OLD_DATA -- settings start fresh"
+    fi
+fi
 
 # ----------------------------------------------- FlashForge's own components --
 # One function where FlashForge had four identical copies. The semantics are
@@ -272,7 +285,7 @@ payload_not_installed() {
     _frame=$WORK_DIR/not-unpacked.img.gz
     [ -f "$_frame" ] && zcat "$_frame" > /dev/fb0 2>/dev/null
     if [ -d /mnt ]; then
-        {   echo "anvil -- this package was NOT installed"
+        {   echo "strata -- this package was NOT installed"
             echo
             echo "The firmware inside it could not be unpacked. That usually"
             echo "means the file on this stick is incomplete or damaged: a copy"
@@ -284,8 +297,8 @@ payload_not_installed() {
             echo "  1. Download the package again and copy it onto the stick."
             echo "  2. Flash it again."
             echo
-            echo "The printer's install log is /usr/data/anvil-install.log."
-        } > /mnt/anvil-NOT-INSTALLED.txt 2>/dev/null
+            echo "The printer's install log is /usr/data/strata-install.log."
+        } > /mnt/strata-NOT-INSTALLED.txt 2>/dev/null
     fi
     sync
     exit 1
@@ -313,11 +326,11 @@ install_component library
 sync
 
 # ---------------------------------------------------------- the mod payload --
-# Shipped as anvil.tar.xz in the same package as this script, so it is already
+# Shipped as strata.tar.xz in the same package as this script, so it is already
 # sitting on the data partition next to us (/usr/data/update). Never unpacked
 # into /usr/prog: the firmware partition has no room for ~100MB of web UI.
 MODTAR=""
-for candidate in "$WORK_DIR/anvil.tar.xz" /usr/data/update/anvil.tar.xz /mnt/anvil.tar.xz; do
+for candidate in "$WORK_DIR/strata.tar.xz" /usr/data/update/strata.tar.xz /mnt/strata.tar.xz; do
     [ -f "$candidate" ] && { MODTAR="$candidate"; break; }
 done
 
@@ -349,7 +362,7 @@ if [ -n "$MODTAR" ]; then
         # is missing or has no config_version.
         HELIX_USER_FILES="settings.json settings.json.backup helixscreen.env
                           .disabled_services tool_spools.json crash_history.json"
-        HELIX_KEEP=/tmp/anvil-helix-keep
+        HELIX_KEEP=/tmp/strata-helix-keep
         rm -rf $HELIX_KEEP
         for f in $HELIX_USER_FILES; do
             [ -f $MODDIR/helixscreen/config/$f ] || continue
@@ -363,9 +376,9 @@ if [ -n "$MODTAR" ]; then
         # first wipe performed by a fixed release. Never replace the durable
         # marker: it belongs to the printer, not to a particular payload.
         OLD_IMPORT_STAMP=$MODDIR/.firmware-config-imported
-        IMPORT_STAMP=/usr/data/anvil-data/.firmware-config-imported
+        IMPORT_STAMP=/usr/data/strata-data/.firmware-config-imported
         if [ -f $OLD_IMPORT_STAMP ] && [ ! -e $IMPORT_STAMP ]; then
-            mkdir -p /usr/data/anvil-data
+            mkdir -p /usr/data/strata-data
             if cp -f $OLD_IMPORT_STAMP $IMPORT_STAMP; then
                 echo "factory calibration import marker migrated to $IMPORT_STAMP"
             else
@@ -384,15 +397,15 @@ if [ -n "$MODTAR" ]; then
         # ship, read or trust.
         #
         # $MODDIR is ours alone. Everything an owner edits lives in
-        # /usr/data/anvil-data/config -- printer.cfg, moonraker.conf,
+        # /usr/data/strata-data/config -- printer.cfg, moonraker.conf,
         # moonraker-custom.conf -- which is outside $MODDIR and outside this
         # wipe, and HelixScreen's settings are in $HELIX_KEEP on /tmp by now. A
         # file dropped under $MODDIR by hand does NOT survive; that is the
         # trade, and docs/notes/86-wipe-and-extract.md is the audit behind it.
         #
         # It takes anything an older release left here with it and needs no
-        # branch for any of them: a pre-s6-rc init.d/, an anvil-service.sh, an
-        # anvil.conf, a .install-manifest, a .prev-root-hash. A leftover
+        # branch for any of them: a pre-s6-rc init.d/, an strata-service.sh, an
+        # strata.conf, a .install-manifest, a .prev-root-hash. A leftover
         # S70klipper would start an UNSUPERVISED klippy beside the supervised
         # one, so being thorough here is the point rather than a bonus.
         #
@@ -425,7 +438,7 @@ if [ -n "$MODTAR" ]; then
         # counting loop. The bar stops at 95 until tar has said it succeeded.
         _xz_ok=0
         if [ "${MOD_ENTRIES:-0}" -gt 0 ] && [ -d "$WORK_DIR/progress" ]; then
-            _rc_file=/tmp/anvil-extract-rc
+            _rc_file=/tmp/strata-extract-rc
             rm -f $_rc_file
             show_progress 0
             { xz -dc "$MODTAR" 2>/dev/null | tar -xvf - -C $NEWDIR; echo $? > $_rc_file; } \
@@ -504,7 +517,7 @@ if [ -n "$MODTAR" ]; then
         rm -rf /run/s6-rc
         # klipperDaemon is not installed, copied or linked anywhere: it is
         # FlashForge's and stays theirs, which is what makes flashing back to
-        # stock a no-op. anvil-link-prog.sh gives the reason.
+        # stock a no-op. strata-link-prog.sh gives the reason.
         echo "mod payload installed"
         # Point the stock paths at the payload's own copies. This has to be
         # HERE and not earlier: the software component, when a package carries
@@ -512,16 +525,16 @@ if [ -n "$MODTAR" ]; then
         # the component cannot carry these links itself. On a first install
         # they would dangle; on an upgrade they would resolve to the payload
         # being replaced. See the script's header.
-        [ -x $MODDIR/bin/anvil-link-prog.sh ] && $MODDIR/bin/anvil-link-prog.sh
+        [ -x $MODDIR/bin/strata-link-prog.sh ] && $MODDIR/bin/strata-link-prog.sh
         # From here on this script runs the printer's own interpreter, so it
         # needs the same environment the boot path gets -- and it is a hand-run
         # install over ssh at least as often as it is a flash, which is exactly
-        # where that environment is not inherited. anvil-env.sh has just been
+        # where that environment is not inherited. strata-env.sh has just been
         # extracted above.
-        [ -f $MODDIR/anvil-env.sh ] && . $MODDIR/anvil-env.sh
+        [ -f $MODDIR/strata-env.sh ] && . $MODDIR/strata-env.sh
     fi
 else
-    echo "!! no anvil.tar.xz found -- scripts only, no Mainsail/HelixScreen"
+    echo "!! no strata.tar.xz found -- scripts only, no Mainsail/HelixScreen"
 fi
 sync
 
@@ -531,8 +544,8 @@ sync
 # never a candidate.
 #
 # ONE DIRECTORY, AND IT IS NOT FLASHFORGE'S. $CONFIG_DIR is the mod's own,
-# seeded once from /usr/data/config by anvil-link-prog.sh; klippy is started
-# on the printer.cfg in it and moonraker runs with `-d /usr/data/anvil-data`,
+# seeded once from /usr/data/config by strata-link-prog.sh; klippy is started
+# on the printer.cfg in it and moonraker runs with `-d /usr/data/strata-data`,
 # so its config directory is the same one. FlashForge's /usr/data/config is
 # not written to at all: it is what a printer flashed back to stock boots
 # from, and nothing of ours runs during a stock flash to undo what was left
@@ -549,7 +562,7 @@ sync
 # edit here is reverted by the next one. Each file says so in its header.
 #
 # printer.base.cfg is on the same footing and needs no rule here: it is
-# anvil-klipper-config's, and anvil-link-prog.sh symlinks $MODDIR/config into
+# strata-klipper-config's, and strata-link-prog.sh symlinks $MODDIR/config into
 # $CONFIG_DIR, so an upgrade repoints the link rather than editing a file.
 # printer.chamber.cfg goes the same way -- see the case below.
 #
@@ -560,10 +573,10 @@ sync
 # the API lockdown reach a printer at all -- a copy kept back because someone
 # edited it would never receive either again.
 #
-# The path is repeated here rather than read from anvil-link-prog.sh: this
+# The path is repeated here rather than read from strata-link-prog.sh: this
 # script also runs on a machine where the payload never extracted, and one
 # constant in two files beats a source that has to exist.
-CONFIG_DIR=/usr/data/anvil-data/config
+CONFIG_DIR=/usr/data/strata-data/config
 if [ -d $MODDIR/config ]; then
     mkdir -p $CONFIG_DIR
     for source in $MODDIR/config/*; do
@@ -588,13 +601,13 @@ if [ -d $MODDIR/config ]; then
             continue
             ;;
         *.cfg|chamber)
-            # Ours, and NOT COPIED: anvil-link-prog.sh symlinks every .cfg in
+            # Ours, and NOT COPIED: strata-link-prog.sh symlinks every .cfg in
             # $MODDIR/config into $CONFIG_DIR, so the file the printer reads is
             # the one the package owns and an `apk upgrade` changes it without
             # a .tgz. A copy here would only put a real file in the way of the
             # link. The pattern matches whatever the packages ship --
-            # printer.base.cfg and the ff-*.cfg from anvil-klipper-config,
-            # timelapse.cfg from anvil-timelapse -- for the same reason the
+            # printer.base.cfg and the ff-*.cfg from strata-klipper-config,
+            # timelapse.cfg from strata-timelapse -- for the same reason the
             # link loop does: a named list goes stale the moment a package
             # adds one.
             #
@@ -676,8 +689,8 @@ elif [ "$MOD_PW_AUTO" = "1" ]; then
     [ -n "$NEW_PASSWORD" ] && NEW_HASH=`mkpasswd -m sha512 "$NEW_PASSWORD" 2>/dev/null`
     case "$NEW_HASH" in
     '$6$'*)
-        PWFILE=/mnt/anvil-password.txt
-        {   echo "anvil -- the root password for this printer"
+        PWFILE=/mnt/strata-password.txt
+        {   echo "strata -- the root password for this printer"
             echo
             echo "    ssh root@<printer-ip>"
             echo "    password: $NEW_PASSWORD"
@@ -695,7 +708,7 @@ elif [ "$MOD_PW_AUTO" = "1" ]; then
                 /usr/prog/etc/shadow > /usr/prog/etc/shadow.new &&
                 mv -f /usr/prog/etc/shadow.new /usr/prog/etc/shadow
             chmod 600 /usr/prog/etc/shadow
-            echo "root password set (random -- see anvil-password.txt on the USB stick)"
+            echo "root password set (random -- see strata-password.txt on the USB stick)"
         else
             rm -f $PWFILE 2>/dev/null
             echo "!! could not write the password to the USB stick"
@@ -712,8 +725,8 @@ echo "mod installed `date 2>/dev/null`" > $MODDIR/VERSION
 # Arm the first-start wizard (bin/strata-first-start.py, run by the screen
 # service before HelixScreen): the three "start here" steps come up on the
 # touchscreen at the first power-ons after every USB install, at most 3.
-mkdir -p /usr/data/anvil-data
-echo '{"boots": 0, "stage": "motor"}' > /usr/data/anvil-data/first-start.json \
+mkdir -p /usr/data/strata-data
+echo '{"boots": 0, "stage": "motor"}' > /usr/data/strata-data/first-start.json \
     && echo "first-start wizard armed" \
     || echo "!! could not arm the first-start wizard"
 echo "=== mod install done ==="

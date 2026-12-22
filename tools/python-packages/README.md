@@ -49,7 +49,7 @@ No crossenv. The staged interpreter already carries
 `_sysconfigdata__linux_mipsel-linux-gnu`, so exporting
 `_PYTHON_SYSCONFIGDATA_NAME` at an x86-64 build-python **of the same 3.13.7**
 makes setuptools answer every question for the target. The stage is
-bind-mounted at `/usr/data/anvil` so `INCLUDEPY` resolves unmodified. Plus the
+bind-mounted at `/usr/data/strata` so `INCLUDEPY` resolves unmodified. Plus the
 gcc-wrapper trick from `tools/python/build.sh`, which is what gets
 `-EL -mnan=2008` onto the link lines.
 
@@ -148,7 +148,7 @@ streaming_form_data, no websocket client, and it has not been run through
 `S62moonraker` under s6 on 3.13 -- the entry point was driven directly, on
 purpose, so that a failure would be the interpreter and not an init script.
 
-## libsodium: built into the prefix, and it costs anvil-env.sh nothing
+## libsodium: built into the prefix, and it costs strata-env.sh nothing
 
 `build-libsodium.sh` cross-builds libsodium 1.0.20 with the Ingenic toolchain
 (24s), producing `0x70001407` nan2008/o32/mips32r2, SONAME `libsodium.so.26`,
@@ -171,12 +171,12 @@ It computes as well as loads: `sodium_version_string()` is 1.0.20, its
 BLAKE2b-256 matches CPython's own `_blake2` on the same kernel, and
 `libnacl.sign.Signer/Verifier` -- the exact ed25519 pair `authorization.py`
 imports -- signs, verifies and rejects a tampered message. With it,
-`/usr/prog/libsodium/lib` can come off `ANVIL_LIBS`, though only as part of the
+`/usr/prog/libsodium/lib` can come off `STRATA_LIBS`, though only as part of the
 same one-line `FF_PYTHON` switch, since 3.8's libnacl still needs it.
 
 ## What was left before FF_PYTHON could switch
 
-**Done as of the commit that flips `FF_PYTHON` in `payload/anvil-env.sh`.**
+**Done as of the commit that flips `FF_PYTHON` in `payload/strata-env.sh`.**
 Capability was settled first -- Moonraker serves, the database works,
 libsodium is ours -- and packaging and integration followed:
 
@@ -196,7 +196,7 @@ libsodium is ours -- and packaging and integration followed:
    tree.
 
    **That price is what the recipes removed.** The three passing moments are
-   durable things now: the untrimmed stage is the feed's `anvil-python-dev`
+   durable things now: the untrimmed stage is the feed's `strata-python-dev`
    package, the static C libraries are each recipe's own sysroot filled by
    `pkg_deps`, and the build-python is `pkg_buildpython`'s shared cache under
    `work/.py-host`. So there is no second stamp and no coupled rebuild --
@@ -230,8 +230,8 @@ libsodium is ours -- and packaging and integration followed:
    actually listening rather than the process forking, a `kill -9` respawn
    back onto 3.13, and a stop that stays stopped -- and all of it passed on
    the replica.
-4. ~~Then the switch itself.~~ **Done**: `FF_PYTHON` in `anvil-env.sh` and
-   `/usr/prog/libsodium/lib` off `ANVIL_LIBS`, in the same commit.
+4. ~~Then the switch itself.~~ **Done**: `FF_PYTHON` in `strata-env.sh` and
+   `/usr/prog/libsodium/lib` off `STRATA_LIBS`, in the same commit.
 5. klippy is **not** blocked by packages, and was not part of this switch --
    though it has since made the same move: the `klipper` s6-rc service execs
    `$FF_PYTHON` against `$MODDIR/klipper/klippy`, so it is on 3.13 as

@@ -39,7 +39,7 @@ unpack.sh   decrypt the stock .tgz for the boot images and the two facts
 payload.sh  install the .apk feed into work/modpayload-root/ to make the
             payload
 pack.sh     generate runFirmwareExe.sh, tar, encrypt
-            → work/out/<Model>-anvil-<date>.tgz
+            → work/out/<Model>-strata-<date>.tgz
 ```
 
 `make build` runs all four. It needs the .apk feed to exist first --
@@ -99,7 +99,7 @@ on that city -- and the workflow appends it to the release notes; without one
 it publishes a bare line saying releases are named this way, and warns in the
 job log. Only the date reaches the package — FlashForge's installer reads
 the version field as a number and compares it against what is on the machine,
-so `anvil-20260824` is what the filename says and the codename lives in the
+so `strata-20260824` is what the filename says and the codename lives in the
 tag and the release title. A `workflow_dispatch` run has no tag; it builds and
 uploads the packages as a workflow artefact and publishes nothing.
 
@@ -107,7 +107,7 @@ Nothing about the release job is privileged. The stock FlashForge packages and
 the factory image it tests against are large but public (`ghzserg/FF`), pinned
 by sha256 in the workflow exactly as `ci.yml` pins them. It reads one optional
 secret, `ROOT_PW_HASH`, and deliberately has none set: released packages fall
-back to a random root password written to `anvil-password.txt` on the stick,
+back to a random root password written to `strata-password.txt` on the stick,
 which is the same thing a local build does and means no crackable hash ships
 inside a public package.
 
@@ -124,10 +124,10 @@ built from, laid out the way the printer expects to fetch it. Unpacking that
 tarball into a web root is the whole publish step.
 
 The URL printers ask is `bin/common.sh`'s `FEED_URL`, and every build bakes it
-into `anvil-core` as `/usr/data/anvil/etc/apk/repositories`:
+into `strata-core` as `/usr/data/strata/etc/apk/repositories`:
 
 ```
-https://a-to-pc.github.io/apk/mipsel_xburst2/anvil.adb
+https://a-to-pc.github.io/apk/mipsel_xburst2/strata.adb
 ```
 
 That host is the `A-to-PC/apk` repository served by GitHub Pages: pushing the
@@ -150,12 +150,12 @@ every package by sha256, so a mirror carrying a new index and old packages
 hands printers a checksum for a file that is not there. Nothing is deleted at
 the far end. It refuses to publish an unsigned feed — `ALLOW_UNSIGNED=1` to
 insist — because a printer verifies against the public key that shipped in its
-own `anvil-core`, and packages nothing signed are packages it will not install.
+own `strata-core`, and packages nothing signed are packages it will not install.
 
 **HTTPS, verified.** GitHub Pages answers HTTPS only (plain HTTP is a 301
 back to it). The rootfs ships no CA store, so apk's TLS verification used to
 be impossible — but HelixScreen carries a full CA bundle for its own fetches,
-apk links OpenSSL, and OpenSSL reads `SSL_CERT_FILE`. `anvil-env.sh` exports
+apk links OpenSSL, and OpenSSL reads `SSL_CERT_FILE`. `strata-env.sh` exports
 it, measured working from a printer. Every package and the index are signed
 besides, and the signature — not the transport — is what decides whether a
 printer installs one. `docs/notes/85-packaging.md` has the detail.
@@ -217,7 +217,7 @@ There is one now:
   `BUILD_HELIX`.)
 
 The other kind was `MOD_*`: runtime switches written into
-`/usr/data/anvil/anvil.conf`, which the printer re-read at every boot. **That
+`/usr/data/strata/strata.conf`, which the printer re-read at every boot. **That
 file is gone**, and so is every switch that lived in it — the whole of
 `MOD_SPLASH`, `MOD_STARTUP`, `MOD_IMPORT`, `MOD_S6`, the `MOD_CAM_*` camera
 settings, the `NICE_*` priorities, and before them `MOD_WEB`, `MOD_CAM`,
@@ -232,13 +232,13 @@ purpose, and everything downstream had to carry a second answer for it.
 So the components run because they are installed, and the settings that were
 worth keeping — the startup timeout, the camera's resolution, the nice values
 — are each stated once, in the service that uses them, under
-`pkgs/anvil-core/payload/etc/s6-rc/source/`. Changing one is an edit there and
+`pkgs/strata-core/payload/etc/s6-rc/source/`. Changing one is an edit there and
 a rebuild, not a file on the printer.
 
 **To leave a piece out, leave it out** — that is what the `BUILD_*` flags are
 for — or `apk del` it on the printer.
 
-Upgrading a printer that has an `anvil.conf` needs nothing: the installer
+Upgrading a printer that has an `strata.conf` needs nothing: the installer
 deletes it, edits and all, because nothing reads it any more and a file that
 still looks editable is worse than no file.
 
@@ -320,7 +320,7 @@ replacing it. That also means nothing checks it — it is your file.
 file at build time — `make passwd` prompts for one and prints the hash, using
 the build image's python so the result is the same on every host. Leave it
 empty and the *installer* picks a random password on the printer instead, on
-the **first** install only, and writes it to `anvil-password.txt` on the USB
+the **first** install only, and writes it to `strata-password.txt` on the USB
 stick it was flashed from. An update finds the printer already has a password
 — the random one, or one set by hand with `passwd` — and keeps it: the
 pre-block records the live hash before the stock installer replaces the
@@ -366,7 +366,7 @@ pkgs/<recipe>/payload/   staged into the .apk, laid out as it lands under
                         $MODDIR/etc/s6-rc/source/nginx and no recipe says so
 pkgs/<recipe>/payload/prog/
                         package files the printer reads from somebody else's
-                        filesystem: anvil-link-prog.sh symlinks them to the
+                        filesystem: strata-link-prog.sh symlinks them to the
                         absolute paths under /usr/prog that FlashForge's own
                         scripts open
 pkgs/<recipe>/seed/      templated or seeded user state: not a package member,
@@ -384,15 +384,15 @@ installer/              runFirmwareExe.sh -- THE installer. app_startup.sh
 Which is to say:
 
 ```
-pkgs/anvil-core/            what makes the machine ours, and nothing else
-  payload/  anvil-env.sh      PATH/LD_LIBRARY_PATH/FF_PYTHON -- sourced
+pkgs/strata-core/            what makes the machine ours, and nothing else
+  payload/  strata-env.sh      PATH/LD_LIBRARY_PATH/FF_PYTHON -- sourced
             bin/              ff-startup.py, ff_mcu_bringup.py, ffscreen.py,
                               wifi-action.sh
             etc/s6-rc/source/ one directory per service: wifi, wifi-dhcp,
                               nginx, moonraker, camera, klipper, ui, ntp,
                               mcu-bringup, ff-startup, ok-all
             nginx/nginx.conf
-            bin/anvil-link-prog.sh  links the two below, and the configs, into
+            bin/strata-link-prog.sh  links the two below, and the configs, into
                               the absolute paths the stock scripts read
             prog/firmwareExe  the wrapper that replaces the stock binary
             prog/start.sh     replaces the stock Klipper launcher
@@ -402,7 +402,7 @@ pkgs/klipper-config/        every Klipper config the mod owns
   payload/  config/ff-*.cfg          the toolchanger's includes
             config/printer.base.cfg  the hub the rest hang off
             config/chamber/Creator5.cfg , Creator5Pro.cfg
-                              both ship; anvil-link-prog.sh symlinks the one
+                              both ship; strata-link-prog.sh symlinks the one
                               app_startup.sh's MACHINE names
 pkgs/moonraker/
   payload/  config/moonraker.conf   the server's own config, with the server
@@ -412,7 +412,7 @@ pkgs/helixscreen/
                               the entry that makes it a toolchanger
 ```
 
-The service definitions stay with `anvil-core` and do NOT move to the
+The service definitions stay with `strata-core` and do NOT move to the
 components they start, which looks inconsistent and is not. They are one
 source tree, and `bin/payload.sh` compiles the whole of it into a single s6-rc
 database on the build host. A tree split across packages would be a database

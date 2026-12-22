@@ -30,9 +30,9 @@ import pytest
 
 pytestmark = pytest.mark.replica
 
-MODDIR = "/usr/data/anvil"
+MODDIR = "/usr/data/strata"
 PY = MODDIR + "/bin/python3.13"
-ENV = MODDIR + "/anvil-env.sh"
+ENV = MODDIR + "/strata-env.sh"
 KLIPPY = MODDIR + "/klipper/klippy"
 
 SCRIPT = r"""

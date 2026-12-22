@@ -65,7 +65,7 @@ pkg_build "ffmpeg-$FFMPEG_VERSION" \
     --enable-filter=transpose --enable-filter=rotate \
     --enable-filter=pad --enable-filter=crop
 
-# Ours is anvil-ffmpeg, the name moonraker.conf points at. The shim that used
+# Ours is strata-ffmpeg, the name moonraker.conf points at. The shim that used
 # to carry that name -- and only picked between FlashForge's two trees -- is
 # gone with this package.
 pkg_ship "bin/ffmpeg"

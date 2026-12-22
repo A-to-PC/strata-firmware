@@ -199,8 +199,8 @@ class FFVds:
         # command waits this long after a reply.
         self.command_gap = config.getfloat('command_gap', .1, minval=0.)
         self.firmware_dir = config.get(
-            'firmware_dir', '/usr/data/anvil/board-firmware/vds')
-        self.flasher = config.get('flasher', '/usr/data/anvil/bin/strata-vds-fw')
+            'firmware_dir', '/usr/data/strata/board-firmware/vds')
+        self.flasher = config.get('flasher', '/usr/data/strata/bin/strata-vds-fw')
         self.presets = self._load_presets(config)
         # serial
         self.fd = None

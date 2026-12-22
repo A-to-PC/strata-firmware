@@ -61,7 +61,7 @@ def run():
     pkgs = sorted(feed.glob("*." + ext))
     if not pkgs:
         raise SystemExit("no feed at %s -- run ./bin/build-packages.sh" % feed)
-    index = feed / _sh("PKG_INDEX_NAME", "anvil.adb")
+    index = feed / _sh("PKG_INDEX_NAME", "strata.adb")
     if not index.is_file():
         raise SystemExit("no %s index at %s" % (index.name, feed))
 
@@ -76,7 +76,7 @@ def run():
     # there is no way to open the first package without an apk already
     # present. The cross-built binary rides along at /mnt/apk.
     #
-    # It is the same build anvil-apk-tools contains, and that package installs
+    # It is the same build strata-apk-tools contains, and that package installs
     # normally, so the tree that ships carries the packaged copy with a
     # database row to match. This one is scaffolding and never lands.
     boot = ROOT / "work" / "pkg" / "apk-tools" / "bin" / "apk"
@@ -86,13 +86,13 @@ def run():
     packages["apk"] = str(boot)
 
     # THE PUBLIC KEY HAS TO ARRIVE BEFORE THE PACKAGES IT VERIFIES. It ships
-    # in anvil-core so a printer keeps it, but anvil-core is one of the
+    # in strata-core so a printer keeps it, but strata-core is one of the
     # packages being installed -- so at bootstrap there is nowhere for apk to
     # have read it from yet. It rides on the stick and the case copies it into
     # the trust directory before the first `apk add`.
     signkey = _sh("APK_SIGN_KEY")
     if signkey and Path(signkey + ".pub").is_file():
-        packages["anvil.pub"] = signkey + ".pub"
+        packages["strata.pub"] = signkey + ".pub"
 
     config = Config.load()
     replica = Replica.start(config)
@@ -118,7 +118,7 @@ def run():
     if payload_dir.exists():
         subprocess.run(["rm", "-rf", str(payload_dir)], check=True)
     payload_dir.mkdir(parents=True)
-    # --strip-components=1 drops the leading anvil/ the case tarred with.
+    # --strip-components=1 drops the leading strata/ the case tarred with.
     # No -p and no --same-owner: the archive carries the printer's root, this
     # runs as the build user, and runFirmwareExe.sh extracts as root on the
     # machine -- ownership in the payload means nothing.

@@ -177,7 +177,7 @@ we ship an include for, so on a printer whose klippy runs on our CPython 3.13
 not, and a 3.8 `.so` is not importable from 3.13 in any case.
 
 Two comments in this repo claimed the opposite — "the module guards its own import,
-so the printer runs without it and loses resonance testing" in `anvil-env.sh`, and
+so the printer runs without it and loses resonance testing" in `strata-env.sh`, and
 "both are import-guarded" in `pkgs/klipper/pkg.conf`. Both were wrong; both are
 corrected in the commit that adds this note.
 
@@ -190,7 +190,7 @@ numpy-less build, its `printer.log` is still worth reading.
 ## How it was closed
 
 numpy is packaged. `pkgs/3rdparty/python-numpy/` builds numpy 2.1.3 for
-`mipsel_xburst2`, `anvil-klipper` depends on it, and the calibration is reachable
+`mipsel_xburst2`, `strata-klipper` depends on it, and the calibration is reachable
 again — along with `SHAPER_CALIBRATE` and `TEST_RESONANCES`, which had been dead for
 exactly the same reason.
 

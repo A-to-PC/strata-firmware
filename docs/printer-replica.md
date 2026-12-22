@@ -156,7 +156,7 @@ the update package on top:
   `klipperDaemon`, `moonrakerDaemon`, `checkEboard`, `nginx`, `python3`,
   `moonraker`, the stock `nginx.conf`, and the printer's OpenSSL 1.0.2d.
   (A mod install leaves all of this alone. Its own Moonraker is extracted to
-  `/usr/data/anvil/moonraker` on the DATA partition and started from there —
+  `/usr/data/strata/moonraker` on the DATA partition and started from there —
   see how-it-works — so the factory tree here, the interpreter and
   `moonrakerDaemon` all stay stock, and `moonrakerDaemon` is simply never
   invoked. Nothing the mod installs is written to the prog partition's

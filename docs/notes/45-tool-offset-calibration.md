@@ -57,7 +57,7 @@ A built package needs none of this — it installs the extras and
 hand, onto a printer that is already modded:
 
 ```
-cp pkgs/klipper/payload/klipper/klippy/extras/ff_*.py /usr/data/anvil/klipper/klippy/extras/
+cp pkgs/klipper/payload/klipper/klippy/extras/ff_*.py /usr/data/strata/klipper/klippy/extras/
 # Nothing to add to printer.cfg: printer.base.cfg already includes the
 # ff-*.cfg set. Section order does not matter.
 RESTART

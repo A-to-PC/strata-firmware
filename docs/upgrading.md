@@ -45,14 +45,14 @@ program) still needs the USB stick, and its release notes will say so.
 
 | File | Whose |
 |---|---|
-| `/usr/data/anvil-data/config/printer.cfg` | **Yours** — preserved across updates. The installer removes FlashForge's obsolete `[output_pin DC24V_CTL]` once; overrides otherwise stay here after the includes. |
-| `/usr/data/anvil-data/config/moonraker-custom.conf` | **Yours** — created once, never rewritten, included last so your settings win. Do not delete it. |
-| `/usr/data/anvil-data/scripts/*.sh` | **Yours** — custom boot scripts, preserved across updates. |
+| `/usr/data/strata-data/config/printer.cfg` | **Yours** — preserved across updates. The installer removes FlashForge's obsolete `[output_pin DC24V_CTL]` once; overrides otherwise stay here after the includes. |
+| `/usr/data/strata-data/config/moonraker-custom.conf` | **Yours** — created once, never rewritten, included last so your settings win. Do not delete it. |
+| `/usr/data/strata-data/scripts/*.sh` | **Yours** — custom boot scripts, preserved across updates. |
 | `ff-*.cfg`, `printer.base.cfg`, `moonraker.conf` | **The mod's** — overwritten on every update; do not edit. |
-| `anvil/helixscreen/config/settings.json` | **Yours** — everything you set on the screen. Written by HelixScreen itself; carried across updates along with `helixscreen.env` and its spool map. |
+| `strata/helixscreen/config/settings.json` | **Yours** — everything you set on the screen. Written by HelixScreen itself; carried across updates along with `helixscreen.env` and its spool map. |
 
 **Two config directories, and only one of them is live.**
-`/usr/data/anvil-data/config` is Reforge's, and it is where everything now
+`/usr/data/strata-data/config` is Reforge's, and it is where everything now
 lives: your `printer.cfg`, `moonraker.conf` and `moonraker-custom.conf`, and
 the `ff-*.cfg` set. Klipper and Moonraker both read it, and it is what
 Mainsail's config editor shows you.
@@ -60,7 +60,7 @@ Mainsail's config editor shows you.
 The first install copies your `printer.cfg` and the config files beside it out
 of FlashForge's `/usr/data/config`, and nothing writes to that directory
 afterwards. That is what makes going back to stock work; see below. If you edit
-a config by hand over ssh, edit the copy in `/usr/data/anvil-data/config` — the
+a config by hand over ssh, edit the copy in `/usr/data/strata-data/config` — the
 file of the same name in `/usr/data/config` is the frozen stock one and changes
 nothing.
 
@@ -74,8 +74,8 @@ root password** and everything you set on the screen survive; the `ff-*.cfg`
 family is replaced. If a release changes `helixscreen.env`, yours is kept and
 the new one is left beside it as `helixscreen.env.mod-new`.
 
-Custom boot scripts under `/usr/data/anvil-data/scripts` survive too. The
-payload itself lives under `/usr/data/anvil` and is replaced as a unit, so do
+Custom boot scripts under `/usr/data/strata-data/scripts` survive too. The
+payload itself lives under `/usr/data/strata` and is replaced as a unit, so do
 not put user files there. See [Custom boot scripts](custom-scripts.md).
 
 ---
@@ -113,7 +113,7 @@ printer. Put the change in `moonraker-custom.conf` instead.
 
 ## A FlashForge OTA update is a different thing
 
-Everything the mod installs is under `/usr/data/anvil` on the data partition,
+Everything the mod installs is under `/usr/data/strata` on the data partition,
 the klippy tree and its extras included, so an OTA cannot delete them. What it
 does rewrite is `/usr/prog`, and with it the `firmwareExe` the mod boots
 from — so re-flash the mod after a firmware update. The `#*#` block in
@@ -135,7 +135,7 @@ partition and stock ignores it.
 
 The cost is the other half of that sentence: the calibration and the config
 edits you made **while the mod was installed** live in
-`/usr/data/anvil-data/config/printer.cfg`, and the stock firmware does not
+`/usr/data/strata-data/config/printer.cfg`, and the stock firmware does not
 read them. Going back to stock returns the machine to the `printer.cfg` it had
 before you flashed the mod. Nothing is deleted — flash the mod again and your
 tuned copy is still there, exactly as you left it.

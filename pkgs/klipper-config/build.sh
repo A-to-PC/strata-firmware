@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# anvil-klipper-config -- ff-*.cfg, staged out of this checkout.
+# strata-klipper-config -- ff-*.cfg, staged out of this checkout.
 #
 # There is no build and no download: payload/config/ IS the package, laid out
 # as it installs. See pkgs/klipper-config/pkg.conf for why these are not part
@@ -26,11 +26,11 @@ _n=$(find "$PKG_WORK/stage$MODDIR/config" -name 'ff-*.cfg' | wc -l)
     "klipper-config: no printer.base.cfg under $PKG_DIR/payload/config"
 
 # BOTH CHAMBER CONFIGS, one per model. Named by machine rather than both
-# called printer.chamber.cfg, so one package can carry them; anvil-link-prog.sh
+# called printer.chamber.cfg, so one package can carry them; strata-link-prog.sh
 # symlinks whichever the printer names into place.
 for _m in Creator5 Creator5Pro; do
     [ -f "$PKG_WORK/stage$MODDIR/config/chamber/$_m.cfg" ] || pkg_die \
-        "klipper-config: no chamber/$_m.cfg -- anvil-link-prog.sh resolves this name from app_startup.sh"
+        "klipper-config: no chamber/$_m.cfg -- strata-link-prog.sh resolves this name from app_startup.sh"
 done
 
 pkg_ship "config"

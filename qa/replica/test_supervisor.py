@@ -45,7 +45,7 @@ import pytest
 
 pytestmark = pytest.mark.replica
 
-MODDIR = "/usr/data/anvil"
+MODDIR = "/usr/data/strata"
 
 # A scandir of our own, not the boot's: this module supervises a service that
 # exists to be timed, and putting it in the shipped etc/s6 would leave it

@@ -24,7 +24,7 @@ class CommandError(Exception):
 
 @pytest.fixture
 def parking(monkeypatch):
-    spec = importlib.util.spec_from_file_location("anvil_ff_toolchange", MODULE)
+    spec = importlib.util.spec_from_file_location("strata_ff_toolchange", MODULE)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     tc = module.FFToolchange.__new__(module.FFToolchange)

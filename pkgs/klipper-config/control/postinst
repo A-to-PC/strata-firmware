@@ -1,13 +1,13 @@
 #!/bin/sh
-# Copy the configs this package ships into /usr/data/anvil-data/config, where
+# Copy the configs this package ships into /usr/data/strata-data/config, where
 # Klipper reads them. That directory is the mod's own, seeded once from
 # FlashForge's /usr/data/config, which the mod leaves alone so that flashing
 # back to stock still finds a config graph that resolves.
 #
 # WHY THIS PACKAGE NEEDS ITS OWN. What printer.cfg includes are the ff-*.cfg
-# beside it, and anvil-link-prog.sh copies every file it finds in
+# beside it, and strata-link-prog.sh copies every file it finds in
 # $MODDIR/config (copies, not links: Moonraker 403s a symlink out of its
-# config root). anvil-core's postinst calls that script too -- but anvil-core
+# config root). strata-core's postinst calls that script too -- but strata-core
 # does not own these files, and opkg installs it first: on an upgrade that ADDS
 # an ff-*.cfg, the link pass ran before the new file existed, so Klipper
 # refused to start on an include that had nothing behind it. That is not
@@ -17,10 +17,10 @@
 # content is already right alone.
 set -e
 
-MODDIR=/usr/data/anvil
+MODDIR=/usr/data/strata
 
-if [ -x "$MODDIR/bin/anvil-link-prog.sh" ]; then
-    "$MODDIR/bin/anvil-link-prog.sh"
+if [ -x "$MODDIR/bin/strata-link-prog.sh" ]; then
+    "$MODDIR/bin/strata-link-prog.sh"
 fi
 
 exit 0

@@ -10,10 +10,10 @@ EX=/build/execline        # execline (only needed if run scripts use it)
 # needs) through a prefix baked in at compile time, so --prefix must be the
 # path the printer will actually see. runit has no such constraint: its tools
 # find each other on PATH.
-# /usr/data/anvil is the mod's --prefix root: bin/, lib/, libexec/, share/,
+# /usr/data/strata is the mod's --prefix root: bin/, lib/, libexec/, share/,
 # etc/ directly inside it, the way any ./configure --prefix install expects.
 # Anything we build later (python, a newer moonraker) lands in the same tree.
-S6=/usr/data/anvil
+S6=/usr/data/strata
 STAGE=/build/stage
 mkdir -p $OUT/s6 $OUT/execline $OUT/runit /build/src
 cd /build/src

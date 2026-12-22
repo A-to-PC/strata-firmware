@@ -218,7 +218,7 @@ for r in "${RECIPES[@]}"; do
             # TABLE IS THE POINT: apk picks post-install or post-upgrade with
             # no fallback (src/database.c), so a package carrying only
             # post-install silently does nothing on upgrade -- and
-            # anvil-core's is what relinks /usr/prog. One file, declared twice.
+            # strata-core's is what relinks /usr/prog. One file, declared twice.
             if [ "$_nm" = "$PKG_NAME" ] && [ -d "$PKG_DIR/control" ]; then
                 for _cs in "$PKG_DIR"/control/*; do
                     [ -f "$_cs" ] || continue

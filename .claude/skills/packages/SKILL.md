@@ -43,7 +43,7 @@ Two files. No other file in the repo needs editing.
 `pkgs/<id>/pkg.conf` — what the package is:
 
 ```sh
-PKG_NAME=anvil-<id>
+PKG_NAME=strata-<id>
 PKG_VERSION="$FOO_VERSION"      # from versions.env
 PKG_RELEASE=1
 PKG_EXCLUDE=".version"
@@ -122,7 +122,7 @@ retry with different flags. See `pkgs/3rdparty/openssl/build.sh`.
 | `PKG_ARCH=all` | nothing in the package is compiled |
 | `PKG_DEV_FILES="include lib"` | split headers and `.a` into `<name>-dev`, which no printer installs |
 | `PKG_WHEN='[ "${BUILD_X:-1}" = "1" ]'` | recipe only exists when a flag is on |
-| `PKG_STAMP_EXTRA` | cache key for sources with no version (see `pkgs/anvil-core`) |
+| `PKG_STAMP_EXTRA` | cache key for sources with no version (see `pkgs/strata-core`) |
 
 ## Rules
 
@@ -131,7 +131,7 @@ retry with different flags. See `pkgs/3rdparty/openssl/build.sh`.
 2. No recipe runs a configure script, unpacks a toolchain, or spells compiler
    ABI flags. If `pkg_build` cannot express the project, add a knob to
    `pkg_build` — not a verb for that one project.
-3. Everything installs under `/usr/data/anvil`. Nothing else is packageable.
+3. Everything installs under `/usr/data/strata`. Nothing else is packageable.
 4. A recipe directory holds `build.sh`, `pkg.conf`, and up to three subtrees —
    nothing else, and `qa/static/test_recipe_layout.py` fails if a fourth
    appears:
@@ -152,7 +152,7 @@ retry with different flags. See `pkgs/3rdparty/openssl/build.sh`.
 - plain autotools — `pkgs/3rdparty/libffi`
 - builds against another package — `pkgs/3rdparty/s6`
 - no compiler, just files — `pkgs/moonraker`
-- from this repo, not a download — `pkgs/anvil-core`
+- from this repo, not a download — `pkgs/strata-core`
 - a download plus files of ours — `pkgs/helixscreen`
 - awkward build — `pkgs/3rdparty/openssl`, `pkgs/3rdparty/bzip2`, `pkgs/3rdparty/zlib`
 - no build system, one link line — `pkgs/klipper`

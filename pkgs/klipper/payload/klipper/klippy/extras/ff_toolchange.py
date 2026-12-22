@@ -146,7 +146,7 @@ class _ToolView:
                 'calibrated': tool.calibrated()}
 
 
-# AFC (anvil-afc, ff-afc.cfg) asks each [AFC_extruder] whether its head is on
+# AFC (strata-afc, ff-afc.cfg) asks each [AFC_extruder] whether its head is on
 # the carriage. That answer decides which lane AFC calls current, and so
 # whether a T<n> grabs anything at all: with no answer AFC treats every head
 # as mounted, and a T0 after a park reads "already loaded" and grabs nothing.

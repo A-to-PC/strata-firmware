@@ -21,13 +21,13 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, 'tools', 'branding',
                       'strata-firmware-geologic-v3.png')
-OUT = os.path.join(ROOT, 'pkgs', 'anvil-core', 'payload', 'etc', 'branding',
+OUT = os.path.join(ROOT, 'pkgs', 'strata-core', 'payload', 'etc', 'branding',
                    'boot-logo.bin')
 HEIGHT = 168
 
 
 def load_ffscreen():
-    path = os.path.join(ROOT, 'pkgs', 'anvil-core', 'payload', 'bin',
+    path = os.path.join(ROOT, 'pkgs', 'strata-core', 'payload', 'bin',
                         'ffscreen.py')
     spec = importlib.util.spec_from_file_location('ffscreen', path)
     module = importlib.util.module_from_spec(spec)

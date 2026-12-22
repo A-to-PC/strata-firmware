@@ -71,7 +71,7 @@ rm -rf "$PKG_WORK/stage$MODDIR/klipper/docs/_klipper3d"
 # is the whole reason these can be a package member at all.
 #
 # NOT gated on BUILD_TOOLCHANGE. An extra is inert until a config section
-# instantiates it and those sections are anvil-klipper-config's, where the
+# instantiates it and those sections are strata-klipper-config's, where the
 # flag still applies -- so gating here bought nothing and cost the mismatch
 # that kept these five files on /usr/prog: this recipe had a gate of its own
 # and they had a different one, and a package cannot hold files gated
@@ -79,7 +79,7 @@ rm -rf "$PKG_WORK/stage$MODDIR/klipper/docs/_klipper3d"
 for _e in "$PKG_DIR"/payload/klipper/klippy/extras/ff_*.py; do
     pkg_stage "$_e" "klipper/klippy/extras/$(basename "$_e")"
 done
-# The OTA updater's console bridge. ff-update.cfg (anvil-klipper-config)
+# The OTA updater's console bridge. ff-update.cfg (strata-klipper-config)
 # instantiates [gcode_shell_command ...] sections, and klippy halts at config
 # load on a section whose module is missing -- which is exactly what the
 # 1.1.0 build of 2026-12-14 did on hardware: this file existed in payload/
@@ -95,16 +95,16 @@ pkg_stage "$PKG_DIR/payload/klipper/klippy/extras/gcode_shell_command.py" \
 # add-ons -- are staged on top, below and above.
 
 # FLASHFORGE'S OWN chelper, at $MODDIR/prog/stock-chelper and never on klippy's
-# path. anvil-link-prog.sh puts it back over /usr/prog/klipper/klippy/chelper
+# path. strata-link-prog.sh puts it back over /usr/prog/klipper/klippy/chelper
 # on a printer whose copy is ours: their c_helper.so is restored by any stock
 # flash and the __init__.py declaring its cdefs is not, and the two disagree
 # about extruder_set_pressure_advance. It rides in THIS package because it is
-# a MIPS object and anvil-core is Architecture: all.
+# a MIPS object and strata-core is Architecture: all.
 pkg_stage "$PKG_DIR/payload/prog/stock-chelper" "prog/stock-chelper"
 
 # The __pycache__ sweep that used to be here is pkg_ship's now. It was
 # written twice, here and in pkgs/moonraker, and the recipe that needed it
-# most did not have it: anvil-core stages a directory of .py helpers and was
+# most did not have it: strata-core stages a directory of .py helpers and was
 # shipping bytecode whenever a test had imported one of them.
 pkg_ship "klipper" "prog/stock-chelper"
 

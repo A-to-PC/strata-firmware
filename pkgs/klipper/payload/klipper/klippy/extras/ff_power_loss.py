@@ -455,7 +455,7 @@ class FFPowerLoss:
         self.reactor = self.printer.get_reactor()
         self.gcode = self.printer.lookup_object('gcode')
         self.path = config.get('path',
-                               '/usr/data/anvil-data/power-loss.json')
+                               '/usr/data/strata-data/power-loss.json')
         self.interval = config.getfloat('interval', 1., minval=.2)
         self.spacing = config.getfloat('checkpoint_spacing', .2, minval=.02)
         # The dialog has to reach a running HelixScreen: it shows only the

@@ -100,9 +100,9 @@ fi
 # installed package.
 #
 # ASSEMBLED FROM TWO MOUNTS, because the repository files it draws on live
-# with the recipes that own them: anvil-core's $MODDIR overlay, and Klipper's
+# with the recipes that own them: strata-core's $MODDIR overlay, and Klipper's
 # start.sh, which is a /usr/prog file and so lives in prog/. There was a third
-# for anvil-core's anvil.conf template, and it went when anvil.conf did.
+# for strata-core's strata.conf template, and it went when strata.conf did.
 # The assembled tree is what /tmp/payload has always been; see the comment on
 # the mounts in qa/lib/replica.py.
 if [ -d /payload ]; then

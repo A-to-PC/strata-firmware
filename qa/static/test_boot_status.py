@@ -9,7 +9,7 @@ from lib.paths import ROOT
 
 pytestmark = pytest.mark.static
 
-SCRIPT = (ROOT / "pkgs" / "anvil-core" / "payload" / "bin" /
+SCRIPT = (ROOT / "pkgs" / "strata-core" / "payload" / "bin" /
           "ff-startup.py")
 
 
@@ -17,7 +17,7 @@ SCRIPT = (ROOT / "pkgs" / "anvil-core" / "payload" / "bin" /
 def startup():
     sys.path.insert(0, str(SCRIPT.parent))
     try:
-        spec = importlib.util.spec_from_file_location("anvil_ff_startup", SCRIPT)
+        spec = importlib.util.spec_from_file_location("strata_ff_startup", SCRIPT)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         return module
@@ -71,5 +71,5 @@ def test_an_ordinary_boot_finishes_as_startup_not_setup(startup, monkeypatch):
 
 
 def test_factory_import_stamp_is_outside_the_reinstalled_payload(startup):
-    assert startup.STAMP == "/usr/data/anvil-data/.firmware-config-imported"
-    assert not startup.STAMP.startswith("/usr/data/anvil/")
+    assert startup.STAMP == "/usr/data/strata-data/.firmware-config-imported"
+    assert not startup.STAMP.startswith("/usr/data/strata/")

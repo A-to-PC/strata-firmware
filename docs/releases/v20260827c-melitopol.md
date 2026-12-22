@@ -23,8 +23,8 @@ T0. Every nozzle target now goes to the selected tool's own heater, cooldown
 builds its heater name the same way, and where no heater resolves the command
 is dropped with a log line instead of being sent to the wrong hotend.
 
-**A printer now ships knowing where its updates come from.** `anvil-core`
-carries `/usr/data/anvil/etc/apk/repositories` naming the Reforge package
+**A printer now ships knowing where its updates come from.** `strata-core`
+carries `/usr/data/strata/etc/apk/repositories` naming the Reforge package
 feed, so a machine installed from this release can fetch updates over the
 network instead of needing a USB stick to learn that a feed exists. The host
 it names is not answering yet — the pointer has to ship first, because a feed

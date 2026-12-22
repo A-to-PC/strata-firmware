@@ -101,20 +101,20 @@ jobs:
             echo "::warning title=Unsigned feed::secrets.APK_SIGN_KEY is not set, so this release's packages carry no signature. See docs/notes/85-packaging.md."
             exit 0
           fi
-          install -m 0600 /dev/null "$RUNNER_TEMP/anvil.rsa"
-          printf '%s\n' "$APK_SIGN_KEY_PEM" > "$RUNNER_TEMP/anvil.rsa"
+          install -m 0600 /dev/null "$RUNNER_TEMP/strata.rsa"
+          printf '%s\n' "$APK_SIGN_KEY_PEM" > "$RUNNER_TEMP/strata.rsa"
           # The public half is DERIVED, never stored as a second secret: two
           # secrets can disagree, and then the printer ships a key that does
           # not verify the packages beside it.
-          openssl pkey -in "$RUNNER_TEMP/anvil.rsa" -pubout \
-                  -out "$RUNNER_TEMP/anvil.rsa.pub"
-          echo "APK_SIGN_KEY=$RUNNER_TEMP/anvil.rsa" >> "$GITHUB_ENV"
-          echo "the feed will be signed with $(openssl pkey -in "$RUNNER_TEMP/anvil.rsa" -pubout -outform DER | sha256sum | cut -c1-16)"
+          openssl pkey -in "$RUNNER_TEMP/strata.rsa" -pubout \
+                  -out "$RUNNER_TEMP/strata.rsa.pub"
+          echo "APK_SIGN_KEY=$RUNNER_TEMP/strata.rsa" >> "$GITHUB_ENV"
+          echo "the feed will be signed with $(openssl pkey -in "$RUNNER_TEMP/strata.rsa" -pubout -outform DER | sha256sum | cut -c1-16)"
 
       - name: Write config.env
         run: |
           cat > config.env <<CFG
-          MOD_NAME=anvil
+          MOD_NAME=strata
           # The tag is v<YYYYMMDD>-<city>; the package version is the date
           # alone. FlashForge's installer reads this as the software version
           # and it is compared as a number, so the codename stays in the tag.
@@ -139,7 +139,7 @@ jobs:
           # The secret is INTENTIONALLY unset: a hash baked in here would be
           # the same root password in every public release. Empty means each
           # printer picks a random one on its first install and writes it to
-          # anvil-password.txt on the stick; updates keep it. The plumbing
+          # strata-password.txt on the stick; updates keep it. The plumbing
           # stays so a fork can bake one in deliberately.
           ROOT_PW_HASH='${{ secrets.ROOT_PW_HASH }}'
           FF_KEY='FFP0331&*%root'
@@ -268,7 +268,7 @@ jobs:
           Mainsail run from their own services, before and independently of
           the UI, so reach it at `http://<printer-ip>/` or ssh in and read
           `/usr/data/logs/helixscreen.log`. There is no automatic fallback --
-          `apk del anvil-helixscreen` to boot headless on
+          `apk del strata-helixscreen` to boot headless on
           purpose. **To go back to stock**, put FlashForge's own package on a
           USB stick and power on -- that path is tested on every release too.
 

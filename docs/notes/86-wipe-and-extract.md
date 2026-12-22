@@ -1,6 +1,6 @@
 # Wipe and extract: retiring .install-manifest
 
-On update, delete `/usr/data/anvil` outright and extract the new payload into
+On update, delete `/usr/data/strata` outright and extract the new payload into
 the empty directory. No manifest, no selective delete, no compatibility
 branch. Written and implemented 2026-08-30.
 
@@ -46,7 +46,7 @@ is the audit of what (b) was actually protecting.
 
 Against that sweep the manifest rescued almost nothing:
 `$MODDIR/nginx/logs/error.log` and `$MODDIR/nginx/tmp/*`, created every boot by
-`pkgs/anvil-core/payload/etc/s6-rc/source/nginx/run` and in no manifest because
+`pkgs/strata-core/payload/etc/s6-rc/source/nginx/run` and in no manifest because
 the package ships only `nginx/nginx.conf`; plus whatever an owner had dropped
 into one of those seven directories by hand.
 
@@ -58,7 +58,7 @@ two such files, and neither survived examination.
 HelixScreen's settings were a third candidate and were already handled by a
 mechanism this change does not touch: `settings.json`, `settings.json.backup`,
 `helixscreen.env`, `.disabled_services`, `tool_spools.json` and
-`crash_history.json` are copied to `/tmp/anvil-helix-keep` before the deletion
+`crash_history.json` are copied to `/tmp/strata-helix-keep` before the deletion
 and put back after extraction. Every deletion path there has ever been removes
 `$MODDIR/helixscreen`, so a wipe costs nothing here. It is now the only
 preservation the installer does, and it is the precedent for how the other two
@@ -160,7 +160,7 @@ beside one that also has to go.
 |---|---|---|
 | `bin/payload.sh` | manifest generation | nothing reads a manifest |
 | `installer/runFirmwareExe.sh` | both delete passes, the forged-path guard, the reverse-sort `rmdir` pass, the pre-manifest branch | replaced by one `rm -rf` |
-| | unconditional `rm -rf` of `init.d`, `anvil-service.sh`, `anvil.conf` | subsumed by the wipe |
+| | unconditional `rm -rf` of `init.d`, `strata-service.sh`, `strata.conf` | subsumed by the wipe |
 | | the `etc/s6` scandir sweep | existed *only* because a manifest cannot remove a directory `s6-supervise` wrote into at runtime. `firmwareExe` makes the scandir itself when it starts `s6-svscan` |
 | | the config compare, the `runConfig` template branch, `.mod-new`, `config-installed` | `moonraker.conf` is overwritten like every other mod-owned config |
 | | the `$MODDIR` `__pycache__` sweep | existed *only* because bytecode written at runtime is in no manifest. The `/usr/prog` sweep stays — different tree, not wiped |

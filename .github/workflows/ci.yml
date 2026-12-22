@@ -198,8 +198,8 @@ jobs:
       - name: Write config.env
         run: |
           cat > config.env <<'CFG'
-          MOD_NAME=anvil
-          # 0, NOT "ci": MOD_VER is anvil-core's PKG_VERSION, and apk's version
+          MOD_NAME=strata
+          # 0, NOT "ci": MOD_VER is strata-core's PKG_VERSION, and apk's version
           # grammar wants a number first -- `ci` is rejected by mkpkg with
           # "package version is invalid" and no clue which package or field.
           # It is pinned rather than left to default so two runs of one tree

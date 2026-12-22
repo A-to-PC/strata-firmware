@@ -23,7 +23,7 @@ MODULE = str(MODULE)
 
 def load_module():
     spec = importlib.util.spec_from_file_location(
-        "anvil_exclude_object", MODULE)
+        "strata_exclude_object", MODULE)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

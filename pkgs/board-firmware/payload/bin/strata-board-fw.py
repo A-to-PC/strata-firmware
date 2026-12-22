@@ -835,8 +835,8 @@ class PrinterChecks:
 
 
 def main(argv):
-    mod = os.environ.get('MODDIR', '/usr/data/anvil')
-    state = os.environ.get('BOARD_FW_STATE', '/usr/data/anvil-data/board-firmware')
+    mod = os.environ.get('MODDIR', '/usr/data/strata')
+    state = os.environ.get('BOARD_FW_STATE', '/usr/data/strata-data/board-firmware')
     os.makedirs(state, exist_ok=True)
     # FlashForge's control package, the newest if there are several. A
     # printer without one still has the saved copy and the built-in sets.

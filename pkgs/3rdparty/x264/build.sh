@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# x264 -- static H.264 encoder for anvil-ffmpeg.
+# x264 -- static H.264 encoder for strata-ffmpeg.
 #
 # NOT AUTOTOOLS, like zlib: x264's configure is hand-written. It does take
 # --host, but it wants --cross-prefix rather than finding $host-gcc on PATH,

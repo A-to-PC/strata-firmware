@@ -42,26 +42,26 @@ say "payload: installing the feed with the printer's own apk"
 # with its own gate.
 #
 # greenlet and cffi are deliberately NOT here: the klipper service execs
-# $FF_PYTHON, so they are ordinary depends of anvil-klipper now. Listed here
-# they were installed by every build and by no `apk add anvil-klipper`, which
+# $FF_PYTHON, so they are ordinary depends of strata-klipper now. Listed here
+# they were installed by every build and by no `apk add strata-klipper`, which
 # is the one command that has to work on a printer.
-MOD_ROOTS="anvil-core anvil-s6-rc anvil-klipper
-           anvil-moonraker anvil-python-pillow anvil-python-preprocess-cancellation
-           anvil-mainsail anvil-fluidd anvil-helixscreen anvil-busybox anvil-sntpd
-           anvil-board-firmware"
+MOD_ROOTS="strata-core strata-s6-rc strata-klipper
+           strata-moonraker strata-python-pillow strata-python-preprocess-cancellation
+           strata-mainsail strata-fluidd strata-helixscreen strata-busybox strata-sntpd
+           strata-board-firmware"
 
 # THE PACKAGE MANAGER IS A ROOT TOO. Appended rather than written into the
 # list above so that the list stays a literal one: qa/static reads it out of
 # this file as text.
-MOD_ROOTS="$MOD_ROOTS anvil-apk-tools"
+MOD_ROOTS="$MOD_ROOTS strata-apk-tools"
 
-# Named, not versioned -- except anvil-core, whose PKG_VERSION is MOD_VER, so a
-# feed built yesterday would install yesterday's anvil-core.
-[ -f "$(pkg_pkgfile anvil-core)" ] || pkg_die \
-    "the feed has no $(basename "$(pkg_pkgfile anvil-core)") -- rerun ./bin/build-packages.sh"
+# Named, not versioned -- except strata-core, whose PKG_VERSION is MOD_VER, so a
+# feed built yesterday would install yesterday's strata-core.
+[ -f "$(pkg_pkgfile strata-core)" ] || pkg_die \
+    "the feed has no $(basename "$(pkg_pkgfile strata-core)") -- rerun ./bin/build-packages.sh"
 
 # BY EXACT FILENAME, not by prefix. The .apk name puts `-` between the package
-# name and its version, so `anvil-python-*` matches anvil-python-pillow and a
+# name and its version, so `strata-python-*` matches strata-python-pillow and a
 # package that was never built would look present. pkg_name_map answers
 # exactly.
 _names=$(pkg_name_map)
@@ -86,13 +86,13 @@ _db="$PAYLOAD_DIR/lib/apk/db/installed"
 say "payload: $(grep -c '^P:' "$_db") packages installed (both chamber configs; the printer picks)"
 
 # --- 2. Klipper
-# Nothing to do, and nothing to assert. anvil-klipper installs the whole klippy
+# Nothing to do, and nothing to assert. strata-klipper installs the whole klippy
 # tree at $MODDIR/klipper/klippy and the klipper s6-rc service execs it there on
 # our own $FF_PYTHON, so the package IS the printer's Klipper. /usr/prog/klipper
 # keeps FlashForge's stock klippy, unread -- klipper_pri.sh, their SCHED_FIFO
 # helper, included: it looks for klippy there, so klipper/run sets the
 # priority itself. klipperDaemon at that path is a symlink to our shim,
-# pointed there by anvil-link-prog.sh.
+# pointed there by strata-link-prog.sh.
 #
 # A gate here would ask whether apk had installed the package it was just
 # handed, of a staging root three lines after it was filled.
@@ -105,12 +105,12 @@ say "payload: $(grep -c '^P:' "$_db") packages installed (both chamber configs; 
 [ -f pkgs/moonraker/seed/moonraker-custom.conf ] \
     && cp -f pkgs/moonraker/seed/moonraker-custom.conf "$PAYLOAD_DIR/config/moonraker-custom.conf"
 
-# moonraker.conf ships with pkgs/moonraker, not anvil-core: unconditional, a
+# moonraker.conf ships with pkgs/moonraker, not strata-core: unconditional, a
 # BUILD_MOONRAKER=0 build overwrote the config of a server it did not install.
 
 # --- 4. the s6-rc database
 # Compiled in the replica by case-build-payload.sh, with the s6-rc-compile
-# anvil-s6-rc ships, straight after apk installs the feed. Compiling with the
+# strata-s6-rc ships, straight after apk installs the feed. Compiling with the
 # compiler we SHIP is what makes the #! baked into the oneshot runner point at
 # the execline we ship rather than the build host's -- a native second build of
 # the same tarballs had to be held to --prefix=$MODDIR by hand to get that
@@ -122,6 +122,6 @@ say "payload: $(grep -c '^P:' "$_db") packages installed (both chamber configs; 
 
 echo
 echo "Payload built."
-echo "  mod payload: $(du -sh "$PAYLOAD_DIR" | cut -f1)  (-> /usr/data/anvil, data partition)"
+echo "  mod payload: $(du -sh "$PAYLOAD_DIR" | cut -f1)  (-> /usr/data/strata, data partition)"
 echo "  nothing goes to /usr/prog: no software component is shipped."
 echo "Now run ./bin/pack.sh"

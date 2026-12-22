@@ -6,7 +6,7 @@ camera. Mainsail remains available at `http://<printer-ip>/` and is updated to
 2.19.0.
 
 **Custom boot scripts now survive firmware updates.** Put ordered `*.sh`
-scripts in `/usr/data/anvil-data/scripts`. They run once during every boot and
+scripts in `/usr/data/strata-data/scripts`. They run once during every boot and
 write their output to `/usr/data/logs/custom-scripts.log`.
 
 **The boot screen now describes a normal startup.** It shows progress while

@@ -28,11 +28,11 @@ def _webcams(parser):
 
 
 def test_one_camera_is_shipped():
-    assert _webcams(_conf()) == ["webcam anvil"]
+    assert _webcams(_conf()) == ["webcam strata"]
 
 
 def test_the_camera_is_the_live_stream_not_snapshot_polling():
-    cam = _conf()["webcam anvil"]
+    cam = _conf()["webcam strata"]
     assert cam.get("service") == "mjpegstreamer"
     assert cam.get("stream_url") == "/webcam/?action=stream"
     assert cam.get("snapshot_url") == "/webcam/?action=snapshot"

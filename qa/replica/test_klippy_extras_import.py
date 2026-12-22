@@ -50,13 +50,13 @@ import pytest
 
 pytestmark = pytest.mark.replica
 
-MODDIR = "/usr/data/anvil"
+MODDIR = "/usr/data/strata"
 
-# Ours, not FlashForge's 3.8.2 -- anvil-env.sh exports this as FF_PYTHON, and
+# Ours, not FlashForge's 3.8.2 -- strata-env.sh exports this as FF_PYTHON, and
 # etc/s6-rc/source/klipper/run execs it against the tree below. The whole point
 # of this file is to ask about THIS interpreter's importable set.
 PY = MODDIR + "/bin/python3.13"
-ENV = MODDIR + "/anvil-env.sh"
+ENV = MODDIR + "/strata-env.sh"
 KLIPPY = MODDIR + "/klipper/klippy"
 
 # Where the klipper service is defined. What klippy is given on the command
@@ -184,7 +184,7 @@ def test_the_vibration_config_is_in_the_graph(sections):
         "[stepper_resonance_tester] is not in the config graph. Either "
         "printer.base.cfg no longer includes FlashForge's "
         "printer.vibration.cfg, or that file has changed -- and if so, "
-        "anvil-klipper's Depends on anvil-python-numpy and "
+        "strata-klipper's Depends on strata-python-numpy and "
         "docs/notes/44-vfa-calibration.md both need re-reading.")
 
 
@@ -239,12 +239,12 @@ PYEOF
         "for. Either klippy's tree no longer carries the module, or the "
         "config graph no longer names it.\n  %s" % "\n  ".join(lines))
 
-    # The same for AFC (anvil-afc): its extras land in anvil-klipper's tree
+    # The same for AFC (strata-afc): its extras land in strata-klipper's tree
     # from a second package, so a feed that dropped it would leave [AFC]
     # sections with no module -- SKIPped here, fatal to klippy.
     for name in ("AFC", "AFC_prep", "AFC_Toolchanger", "AFC_extruder"):
         assert "OK %s" % name in lines, (
-            "%s was not imported -- ff-afc.cfg names it, so either anvil-afc "
+            "%s was not imported -- ff-afc.cfg names it, so either strata-afc "
             "is not installed or the config graph lost ff-afc.cfg.\n  %s"
             % (name, "\n  ".join(lines)))
 

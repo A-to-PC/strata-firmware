@@ -3,7 +3,7 @@
 WHY THIS FILE STAGES ITS OWN CODE. Every other question about an install is
 put to the machine the bake produced, and that machine is built by installing
 `work/out/*.tgz` -- a package built at some point in the past. The directory
-this file is about is created by anvil-link-prog.sh, so on a replica baked
+this file is about is created by strata-link-prog.sh, so on a replica baked
 from a package that predates it there is nothing to ask. Waiting for a rebuilt
 package would mean the gate can only run after a full build, which is exactly
 when nobody runs it.
@@ -34,16 +34,16 @@ from lib.paths import ROOT
 
 pytestmark = pytest.mark.replica
 
-MODDIR = "/usr/data/anvil"
+MODDIR = "/usr/data/strata"
 # FlashForge's, which the mod reads once and never writes.
 STOCK_CONFIG = "/usr/data/config"
-# The mod's own, which anvil-link-prog.sh creates. Outside $MODDIR, so the
+# The mod's own, which strata-link-prog.sh creates. Outside $MODDIR, so the
 # installer's wipe-and-extract cannot reach printer.cfg.
-CONFIG_DIR = "/usr/data/anvil-data/config"
+CONFIG_DIR = "/usr/data/strata-data/config"
 
 # The file under test, and where it is staged on the machine.
-SOURCE = ROOT / "pkgs" / "anvil-core" / "payload" / "bin" / "anvil-link-prog.sh"
-SCRIPT = "/tmp/anvil-link-prog.sh"
+SOURCE = ROOT / "pkgs" / "strata-core" / "payload" / "bin" / "strata-link-prog.sh"
+SCRIPT = "/tmp/strata-link-prog.sh"
 
 # Planted in FlashForge's printer.cfg by tools/replica/printer/seed-prog.sh.
 # It is the only thing that can tell a seeded copy from an invented one.
@@ -65,7 +65,7 @@ def _listing(box, path):
 
 @pytest.fixture(scope="module")
 def linked(printer):
-    """The machine after the checkout's anvil-link-prog.sh has run on it.
+    """The machine after the checkout's strata-link-prog.sh has run on it.
 
     The directory is removed first: this file is about what a FIRST install
     does, and a replica reused between runs would otherwise be testing the
@@ -78,7 +78,7 @@ def linked(printer):
         pytest.fail(
             "no %s in the checkout, and it is the file under test" % SOURCE)
 
-    staged = box.sh("cat > %s <<'ANVIL_EOF'\n%s\nANVIL_EOF\nchmod +x %s"
+    staged = box.sh("cat > %s <<'STRATA_EOF'\n%s\nSTRATA_EOF\nchmod +x %s"
                     % (SCRIPT, SOURCE.read_text(), SCRIPT))
     if not staged.ok:
         pytest.fail("could not stage the link script: %s" % staged.text)
@@ -94,7 +94,7 @@ def linked(printer):
     run = box.sh("sh %s" % SCRIPT)
     if not run.ok:
         pytest.fail(
-            "anvil-link-prog.sh failed, so nothing below means anything:\n%s"
+            "strata-link-prog.sh failed, so nothing below means anything:\n%s"
             % run.text)
     box.link_log = run.text
     return box
@@ -227,7 +227,7 @@ def test_the_mods_configs_are_copies_of_moddirs(linked):
 
     EVERY .cfg IN $MODDIR/config, because that is the rule the script applies
     rather than a list of names it knows. printer.base.cfg and the ff-*.cfg
-    are anvil-klipper-config's, timelapse.cfg is anvil-timelapse's, and the
+    are strata-klipper-config's, timelapse.cfg is strata-timelapse's, and the
     next package to ship one is covered by the same glob. A named list here
     would pass while a package's config never reached the directory -- which
     is the failure this widening was written for.

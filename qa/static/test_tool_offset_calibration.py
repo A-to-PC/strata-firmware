@@ -12,7 +12,7 @@ CONFIG = ROOT / "pkgs/klipper-config/payload/config/ff-tool-offset.cfg"
 
 
 def load_module():
-    spec = importlib.util.spec_from_file_location("anvil_ff_tool_offset", EXTRA)
+    spec = importlib.util.spec_from_file_location("strata_ff_tool_offset", EXTRA)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

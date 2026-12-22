@@ -85,7 +85,7 @@ PKG_CONFIGURE=none
 # output directory, so the linker takes the shared one and the binary comes out
 # needing $MODDIR/lib on the loader path. Measured: bare, it dies with
 # "libapk.so.3.0.0: cannot open shared object file". $MODDIR/lib is not on the
-# default path and anvil-env.sh's ANVIL_LIBS deliberately lists only what some
+# default path and strata-env.sh's STRATA_LIBS deliberately lists only what some
 # process was measured to map -- so the fix is to need nothing, which is what
 # CPython already does with its own seven static dependencies.
 #
@@ -100,7 +100,7 @@ PKG_CONFIGURE=none
 # the archives that need those symbols are read after the archives that
 # define them and the linker has already moved on. It is the .so build that
 # hid this -- a shared libapk carried its own DT_NEEDED and needed no order.
-# SBINDIR IS $MODDIR/bin, NOT $MODDIR/sbin, because anvil-env.sh puts only
+# SBINDIR IS $MODDIR/bin, NOT $MODDIR/sbin, because strata-env.sh puts only
 # bin/ on PATH -- and an `apk` a printer owner cannot type is not a package
 # manager.
 PKG_MAKE_ARGS="CROSS_COMPILE=$PKG_HOST- LUA=no ZSTD=no SCDOC=/bin/true

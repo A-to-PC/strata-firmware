@@ -48,7 +48,7 @@ SITE="$ROOT/work/feed-site"
 if [ -z "${APK_SIGN_KEY:-}" ] && [ "${ALLOW_UNSIGNED:-0}" != "1" ]; then
     echo "!! this feed is unsigned: APK_SIGN_KEY is empty in $CONFIG_ENV." >&2
     echo "   A printer verifies packages against the public half that ships" >&2
-    echo "   in anvil-core, so an unsigned feed is one no printer installs" >&2
+    echo "   in strata-core, so an unsigned feed is one no printer installs" >&2
     echo "   from. ./bin/apk-keygen.sh makes the pair, then rebuild:" >&2
     echo "     make packages" >&2
     echo "   ALLOW_UNSIGNED=1 to publish anyway." >&2

@@ -21,7 +21,7 @@ FlashForge's own interpreter, started independently by
 /usr/prog/klipper/start.sh.
 
 Moonraker and the camera stream now yield CPU to Klipper on this printer's
-two-core SoC (NICE_MOONRAKER / NICE_CAM in anvil.conf, 0 disables); insurance
+two-core SoC (NICE_MOONRAKER / NICE_CAM in strata.conf, 0 disables); insurance
 against Klipper missing a step-generation deadline and shutting down with
 "Timer too close" mid-print, not a fix for it. HelixScreen's own settings
 -- theme, brightness, touch calibration, spool assignments -- now survive

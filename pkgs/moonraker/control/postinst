@@ -1,7 +1,7 @@
 #!/bin/sh
 # Put the live config directory on what this package just installed.
 #
-# moonraker.conf is OURS and is a COPY, not a symlink: anvil-link-prog.sh
+# moonraker.conf is OURS and is a COPY, not a symlink: strata-link-prog.sh
 # links only *.cfg (Klipper's), deliberately, so Moonraker's .conf pair can
 # have two different owners -- moonraker.conf the package's, overwritten on
 # every install, and moonraker-custom.conf the owner's, created once and
@@ -10,11 +10,11 @@
 # never runs and a new moonraker.conf would otherwise sit in $MODDIR/config
 # while Moonraker kept reading the old copy for ever.
 #
-# The path is repeated here rather than read from anvil-link-prog.sh for the
+# The path is repeated here rather than read from strata-link-prog.sh for the
 # installer's own reason: one constant in two files beats a source that has
 # to exist.
-MODDIR=/usr/data/anvil
-CONFIG_DIR=/usr/data/anvil-data/config
+MODDIR=/usr/data/strata
+CONFIG_DIR=/usr/data/strata-data/config
 
 [ -d "$CONFIG_DIR" ] || exit 0
 

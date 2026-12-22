@@ -92,7 +92,7 @@ def test_recipe_names_are_unique_across_the_two_levels():
 def test_klipper_still_depends_on_numpy():
     """The one Depends in this repo whose absence is a printer that will not boot.
 
-    Every other name in anvil-klipper's Depends means "klippy imports this".
+    Every other name in strata-klipper's Depends means "klippy imports this".
     numpy means "klippy does not start": extras/stepper_resonance_tester.py
     opens with a bare `import numpy as np`, klippy.py:122 walks EVERY config
     section through a load_object, and klippy.py:103 does not catch
@@ -116,14 +116,14 @@ def test_klipper_still_depends_on_numpy():
     # The recipe it must name has to be a recipe, or the Depends resolves to
     # nothing at install time and apk refuses the package.
     assert any(n == "python-numpy" for n, _ in recipes()), \
-        "no python-numpy recipe, so anvil-klipper's Depends names a package " \
+        "no python-numpy recipe, so strata-klipper's Depends names a package " \
         "no feed of ours builds"
 
     depends = "".join(
         line for line in text.splitlines(keepends=True)
         if not line.lstrip().startswith("#"))
-    assert "anvil-python-numpy" in depends, (
-        "anvil-klipper no longer depends on anvil-python-numpy. That is not a "
+    assert "strata-python-numpy" in depends, (
+        "strata-klipper no longer depends on strata-python-numpy. That is not a "
         "lost feature -- klippy loads [stepper_resonance_tester] from "
         "FlashForge's printer.vibration.cfg and dies on the ImportError, so "
         "the printer never reaches ready.")

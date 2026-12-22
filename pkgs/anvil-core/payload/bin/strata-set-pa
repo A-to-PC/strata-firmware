@@ -1,7 +1,0 @@
-#!/bin/sh
-# strata-set-pa -- strata-set-pa.py on Strata's own Python (AC_CALIBRATE_ALL's
-# Save all, through RUN_SHELL_COMMAND CMD=strata_set_pa).
-MODDIR=/usr/data/anvil
-[ -f "$MODDIR/anvil-env.sh" ] && . "$MODDIR/anvil-env.sh"
-PY=${FF_PYTHON:-python3}
-exec "$PY" "$MODDIR/bin/strata-set-pa.py" "$@"

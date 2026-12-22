@@ -3,7 +3,7 @@
 apk decides "newer" on the version string alone, and it compares the
 `~<hash>` part BEFORE the `-r` release stamp. A version that is only
 `<number>~<commit hash>` is therefore ordered by the hash: random. v2.0.0 hit
-it (18/12/2026): anvil-klipper 0.13.0~98fba05e sorted below 1.3.0's
+it (18/12/2026): strata-klipper 0.13.0~98fba05e sorted below 1.3.0's
 0.13.0~f51aab7a, so the updater offered 1.3.0's Klipper as an "update" over
 v2 -- a downgrade that would have taken the level-board and skip-object fixes
 with it. Putting the commit's date in front of the hash orders by date, the
@@ -20,7 +20,7 @@ from lib.paths import ROOT
 
 pytestmark = pytest.mark.static
 
-# anvil-klipper as published in the last release on the feed (1.3.0). Every
+# strata-klipper as published in the last release on the feed (1.3.0). Every
 # later build must sort above it, or every 1.3.0 printer is offered a downgrade.
 LAST_PUBLISHED_KLIPPER = "0.13.0~f51aab7a-r202612161"
 

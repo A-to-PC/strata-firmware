@@ -1,7 +1,7 @@
 #!/bin/sh
 # Put what this package just installed into effect.
 #
-# obico.cfg: anvil-link-prog.sh copies every $MODDIR/config/*.cfg into the
+# obico.cfg: strata-link-prog.sh copies every $MODDIR/config/*.cfg into the
 # live config directory, where printer.base.cfg includes it -- the timelapse
 # package's hook, for the same reason.
 #
@@ -11,13 +11,13 @@
 # package of ours that changes services, with a power cycle.
 set -e
 
-MODDIR=/usr/data/anvil
+MODDIR=/usr/data/strata
 
-if [ -x "$MODDIR/bin/anvil-link-prog.sh" ]; then
-    "$MODDIR/bin/anvil-link-prog.sh"
+if [ -x "$MODDIR/bin/strata-link-prog.sh" ]; then
+    "$MODDIR/bin/strata-link-prog.sh"
 fi
-if [ -x "$MODDIR/bin/anvil-s6-rc-compile.sh" ]; then
-    "$MODDIR/bin/anvil-s6-rc-compile.sh"
+if [ -x "$MODDIR/bin/strata-s6-rc-compile.sh" ]; then
+    "$MODDIR/bin/strata-s6-rc-compile.sh"
 fi
 
 exit 0

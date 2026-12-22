@@ -3,7 +3,7 @@
 WHAT A REPLICA CAN AND CANNOT SHOW. Everything up to the agent running is
 here: the agent imports on the printer's own interpreter with nothing missing
 (no flask, which is not shipped), the s6 service is in the compiled database
-and waits while unlinked, anvil-obico.py links against a server that speaks
+and waits while unlinked, strata-obico.py links against a server that speaks
 Obico's verify API, and the agent then starts under s6 and loads its config.
 
 What it cannot show is the agent talking to a real server. The agent's first
@@ -22,13 +22,13 @@ import pytest
 
 pytestmark = pytest.mark.replica
 
-MODDIR = "/usr/data/anvil"
+MODDIR = "/usr/data/strata"
 SCANDIR = MODDIR + "/etc/s6"
 LIVE = "/run/s6-rc"
 DB = MODDIR + "/etc/s6-rc/compiled/current"
-CFG = "/usr/data/anvil-data/config/moonraker-obico.cfg"
+CFG = "/usr/data/strata-data/config/moonraker-obico.cfg"
 LOG = "/usr/data/logs/moonraker-obico.log"
-TOOL = MODDIR + "/bin/anvil-obico.sh"
+TOOL = MODDIR + "/bin/strata-obico.sh"
 PY = MODDIR + "/bin/python3.13"
 SERVICE = SCANDIR + "/obico"
 
@@ -36,7 +36,7 @@ S6RC_T = 30000
 CHANGE_T = 120000
 
 GOOD_CODE = "123456"
-TOKEN = "anvil-replica-token-0123456789"
+TOKEN = "strata-replica-token-0123456789"
 PORT = 3334
 SERVER = "127.0.0.1:%d" % PORT
 REQUESTS_LOG = "/tmp/fake-obico-requests.log"
@@ -139,7 +139,7 @@ def _wait(box, cond, secs):
 def test_the_agent_imports_on_the_printers_python(printer):
     """The whole import graph of the agent's entry point, on the interpreter
     the service runs. app.py imports flask at module scope upstream; this is
-    what fails if anvil.patch stops applying or a dependency is left out."""
+    what fails if strata.patch stops applying or a dependency is left out."""
     got = printer.sh("cd %s/obico && %s -c 'import moonraker_obico.app' 2>&1"
                      % (MODDIR, PY), timeout=300)
     assert got.ok, "the agent does not import:\n%s" % got.text
@@ -162,11 +162,11 @@ def test_the_service_starts_after_moonraker(printer):
 
 
 def test_obico_cfg_reaches_the_config_directory(printer):
-    got = printer.sh("cmp %s/config/obico.cfg /usr/data/anvil-data/config/obico.cfg"
+    got = printer.sh("cmp %s/config/obico.cfg /usr/data/strata-data/config/obico.cfg"
                      % MODDIR)
     assert got.ok, "obico.cfg is not in the live config directory: %s" % got.text
     assert printer.sh("grep -qx '\\[include obico.cfg\\]' "
-                      "/usr/data/anvil-data/config/printer.base.cfg").ok
+                      "/usr/data/strata-data/config/printer.base.cfg").ok
 
 
 # --------------------------------------------------------------- unlinked
@@ -238,7 +238,7 @@ def test_the_token_never_reaches_the_log(obico):
 
 
 def test_no_streaming_failed_warning_is_posted(obico):
-    """No Janus here is the expected mode (anvil.patch), not an event the
+    """No Janus here is the expected mode (strata.patch), not an event the
     owner gets told about on every start."""
     assert "Streaming Failed" not in obico.file(REQUESTS_LOG).text
 

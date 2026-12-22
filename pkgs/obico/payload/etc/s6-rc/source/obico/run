@@ -5,21 +5,21 @@
 # NOT LINKED IS NOT AN ERROR, AND THIS DOES NOT EXIT FOR IT: a run script that
 # exits is respawned, which is a restart loop with extra steps. It waits here
 # instead -- one sleeping shell -- and the agent starts the moment
-# anvil-obico.py link writes an auth_token. Linking also restarts this service
+# strata-obico.py link writes an auth_token. Linking also restarts this service
 # (s6-svc -r) so the wait is never felt; the poll is only for a token written
 # some other way, such as an owner editing moonraker-obico.cfg by hand.
 #
 # Without the wait, the agent would start unlinked and fall into its own LAN
-# discovery, which needs flask -- not shipped, see pkgs/obico/anvil.patch.
+# discovery, which needs flask -- not shipped, see pkgs/obico/strata.patch.
 #
 # NICE 10, below moonraker's 5: Klipper's timing comes first, then the API the
 # screen and Mainsail use, and only then a remote viewer's snapshot upload.
-MODDIR=/usr/data/anvil
-[ -f $MODDIR/anvil-env.sh ] && . $MODDIR/anvil-env.sh
+MODDIR=/usr/data/strata
+[ -f $MODDIR/strata-env.sh ] && . $MODDIR/strata-env.sh
 
-CFG=/usr/data/anvil-data/config/moonraker-obico.cfg
+CFG=/usr/data/strata-data/config/moonraker-obico.cfg
 
-while ! $MODDIR/bin/anvil-obico.sh linked; do
+while ! $MODDIR/bin/strata-obico.sh linked; do
     sleep 10
 done
 

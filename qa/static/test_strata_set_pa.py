@@ -10,7 +10,7 @@ from lib.paths import ROOT
 
 pytestmark = pytest.mark.static
 
-SCRIPT = ROOT / "pkgs" / "anvil-core" / "payload" / "bin" / "strata-set-pa.py"
+SCRIPT = ROOT / "pkgs" / "strata-core" / "payload" / "bin" / "strata-set-pa.py"
 
 
 def _load():

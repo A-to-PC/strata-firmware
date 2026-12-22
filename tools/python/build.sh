@@ -47,7 +47,7 @@ EXPAT_TAG=R_2_6_4
 # idle3/pydoc3/*-config) before staging, so $MODDIR/bin on PATH cannot quietly
 # change what `python3` means. This harness leaves the tree as `make install`
 # produced it, because the sizes reported below are of that tree.
-PREFIX=/usr/data/anvil
+PREFIX=/usr/data/strata
 
 # ------------------------------------------------------- docker wrapper -----
 if [ "${1:-}" != "--in-container" ]; then
@@ -343,7 +343,7 @@ echo "staged  : ${FULL} MB, $(find "$STAGE" -type f | wc -l) files"
 echo "trimmed : ${TRIM} MB, $(find "$W/stage-trim" -type f | wc -l) files"
 
 log "tarballs"
-# The tarball's root is 'usr/data/anvil/...' relative -- unpack with -C /
+# The tarball's root is 'usr/data/strata/...' relative -- unpack with -C /
 ( cd "$STAGE" && tar -czf "$OUT/py313-full.tgz" usr )
 ( cd "$W/stage-trim" && tar -czf "$OUT/py313.tgz" usr )
 ls -l "$OUT"/*.tgz

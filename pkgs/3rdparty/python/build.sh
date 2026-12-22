@@ -92,7 +92,7 @@ find "$_st" -name '__pycache__' -type d -exec rm -rf {} + 2>/dev/null || true
 # ONE BINARY OUT OF bin/, BY NAME. `make install` also leaves python3, idle3,
 # pydoc3 and the *-config scripts there, and naming what ships is what keeps
 # bin/python3 -- which would shadow FlashForge's interpreter on the PATH
-# anvil-env.sh exports -- off a printer. Naming rather than removing means a
+# strata-env.sh exports -- off a printer. Naming rather than removing means a
 # future CPython that installs one more launcher is excluded by default.
 #
 # site-packages rides along inside lib/python3.13/ and needs no line of its

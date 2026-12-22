@@ -1,17 +1,17 @@
 #!/bin/sh
-# Re-copy this package's timelapse.cfg into /usr/data/anvil-data/config, where
+# Re-copy this package's timelapse.cfg into /usr/data/strata-data/config, where
 # Klipper reads it and Moonraker serves it. The configs there are COPIES, not
 # links (Moonraker 403s a symlink out of its root, and HelixScreen's
 # PRINT_START analysis dies on the first 403), so a package that ships one
 # must re-run the copy pass after its own files land -- the same reason
-# anvil-klipper-config carries this postinst. copy_one is quiet and cheap
+# strata-klipper-config carries this postinst. copy_one is quiet and cheap
 # when the content is already right.
 set -e
 
-MODDIR=/usr/data/anvil
+MODDIR=/usr/data/strata
 
-if [ -x "$MODDIR/bin/anvil-link-prog.sh" ]; then
-    "$MODDIR/bin/anvil-link-prog.sh"
+if [ -x "$MODDIR/bin/strata-link-prog.sh" ]; then
+    "$MODDIR/bin/strata-link-prog.sh"
 fi
 
 exit 0
