@@ -30,11 +30,11 @@ with Klipper and a toolchanger-aware web and touchscreen experience.
 | Screen | HelixScreen with tool/material-aware filament controls and persistent settings | ✅ Yes |
 | Obico | Remote watching, notifications and failure detection through obico.io or your own server, linked from the touchscreen ([how](obico.md)) | 🧪 Not yet on hardware‡ |
 | SSH | Root access with per-printer first-install password on the USB stick | ✅ Yes |
-| SFTP | Copy files with WinSCP, FileZilla, `scp` or `sftp`, using the SSH login ([how](sftp.md)) | 🧪 Not yet on hardware |
+| SFTP | Copy files with WinSCP, FileZilla, `scp` or `sftp`, using the SSH login ([how](sftp.md)) | ✅ Yes‡‡ |
 | Custom boot scripts | Persistent, ordered `*.sh` hooks with a separate boot log | ✅ Yes |
 | Updates | APK feed, signed packages, preserved user settings and password | ✅ Yes |
-| Network power switch | On, off and restart through a network power switch, from the touchscreen, Mainsail, Fluidd or `POWER_RESTART` ([how](network-power.md)) | 🧪 Not yet on hardware** |
-| Delete unprinted files | Once a day, deletes files you uploaded and never printed once they are 30 days old. Off until you turn it on: Settings, System, Storage, **Delete unprinted files** | 🧪 Not yet on hardware†† |
+| Network power switch | On, off and restart through a network power switch, from the touchscreen, Mainsail, Fluidd or `POWER_RESTART` ([how](network-power.md)) | ✅ Yes** |
+| Delete unprinted files | Once a day, deletes files you uploaded and never printed once they are 30 days old. Off until you turn it on: Settings, System, Storage, **Delete unprinted files** | ✅ Yes†† |
 
 \* Pressure advance is a manual check. See the [pressure advance calibration
 guide](pressure-advance.md).
@@ -52,13 +52,16 @@ resumed with no layer shift. Known limits are in the [changelog](../CHANGELOG.md
 all four heads synced. The key is at `http://<printer-ip>:7125/access/api_key`;
 add it in the slicer before the first sync.
 
-\*\* New. On, off and restart tested on a Creator 5 Pro with an iBoot-G2, through Moonraker and `POWER_RESTART`. The touchscreen buttons are not tested yet.
+\*\* New. On, off and restart tested on a Creator 5 Pro with an iBoot-G2, through Moonraker and `POWER_RESTART`, and Restart from the touchscreen.
+
+‡‡ New. Tested on a Creator 5 Pro: a file copied up and back with `sftp`
+and `scp` came back identical, and SFTP was working again after each power cycle.
 
 †† New. Tested on a Creator 5 Pro on test files only: an old never-printed file
 was deleted, a new one kept, and the switch held across restarts. "Never
 printed" means no job in the printer's print history names the file, so a file
 printed before the history began counts as never printed. The touchscreen
-switch is not tested yet.
+switch was tested on and off.
 
 ¶ New. Tested with a VDS on a Creator 5 Pro: drying start, pause, resume,
 stop and keep dry on each chamber and both together, and a firmware update
