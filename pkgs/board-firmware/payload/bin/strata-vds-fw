@@ -1,0 +1,17 @@
+#!/bin/sh
+# strata-vds-fw -- strata-vds-fw.py on Strata's own Python, every run appended
+# to /usr/data/logs/strata-vds-fw.log. ff_vds (VDS_FIRMWARE_UPDATE) runs it and
+# reads its output; it can also be run by hand with Klipper's VDS port free.
+MODDIR=/usr/data/anvil
+[ -f "$MODDIR/anvil-env.sh" ] && . "$MODDIR/anvil-env.sh"
+LOG=/usr/data/logs/strata-vds-fw.log
+PY=${FF_PYTHON:-python3}
+mkdir -p /usr/data/logs
+echo "== $(date) strata-vds-fw $*" >>"$LOG"
+# Streamed through tee so ff_vds sees each PROGRESS line as it happens; the
+# exit status is the Python's, not tee's.
+rcfile=/tmp/strata-vds-fw.rc.$$
+{ "$PY" -u "$MODDIR/bin/strata-vds-fw.py" "$@" 2>&1; echo $? >"$rcfile"; } | tee -a "$LOG"
+rc=$(cat "$rcfile" 2>/dev/null || echo 1)
+rm -f "$rcfile"
+exit "$rc"

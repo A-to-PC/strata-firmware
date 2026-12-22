@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # anvil-board-firmware -- Strata's board firmware for the four Creator 5 boards,
 # FlashForge's stock board firmware (every set), and strata-board-fw, which
-# flashes it, checks it and puts stock back. Only exists with BUILD_BOARD_FW=1
+# flashes it, checks it and puts stock back. Also FlashForge's VDS dryer
+# firmware and strata-vds-fw, which updates the VDS with it. Only exists with BUILD_BOARD_FW=1
 # (pkg.conf).
 #
 # THE STRATA SET IS FLASHFORGE'S OWN board firmware from control 1.3.3
@@ -18,6 +19,13 @@ set -euo pipefail
 
 STRATA_FROM=1.3.3
 STRATA_MAINBOARD_SHA256=d05feaa4bbfb11a1c9e6ba50bbc401cf6153851d7919d5fdea5163cd465bf5f1
+# The VDS dryer's firmware: FlashForge's own, from the same stock package as
+# the strata set, exactly as it ships (Jason, 22/12/2026: the VDS stays stock;
+# Strata only updates it with FlashForge's newer VDS firmware). Flashed by
+# strata-vds-fw when ff_vds is asked to (VDS_FIRMWARE_UPDATE).
+VDS_FROM=1.3.3
+VDS_HEX=VDS_V1.0.5_0.hex
+VDS_SHA256=0f9804bd78b3fc15a17ac0915a994e1f542963caf5bb6463dd0f3e883f3b55b6
 
 pkg_begin board-firmware || exit 0
 pkg_intree
@@ -126,8 +134,16 @@ for _s in $STOCK_BOARD_SETS; do
     for _t in "$_unp"/outer/*.tar.xz; do
         tar -xf "$_t" -C "$_unp/x" --wildcards --no-anchored \
             eBoard.hex heaterBoard.hex levelBoard.hex mainBoardGD.hex \
-            IAPCommand ISPCommand 2>/dev/null || true
+            IAPCommand ISPCommand 'VDS_V*.hex' 2>/dev/null || true
     done
+    if [ "$_id" = "$VDS_FROM" ]; then
+        _v=$(find "$_unp/x" -name "$VDS_HEX" | head -n1)
+        [ -n "$_v" ] || pkg_die "board-firmware: $_file has no $VDS_HEX"
+        [ "$(sha256sum "$_v" | cut -d' ' -f1)" = "$VDS_SHA256" ] \
+            || pkg_die "board-firmware: $VDS_HEX in $_file is not the pinned file"
+        mkdir -p "$PWD/$PKG_WORK/vds"
+        cp "$_v" "$PWD/$PKG_WORK/vds/$VDS_HEX"
+    fi
     _from=$(dirname "$(find "$_unp/x" -name eBoard.hex | head -n1)")
     for _n in eBoard.hex heaterBoard.hex levelBoard.hex mainBoardGD.hex IAPCommand ISPCommand; do
         [ -f "$_from/$_n" ] || pkg_die "board-firmware: $_file has no $_n beside eBoard.hex"
@@ -162,5 +178,10 @@ chmod 0644 "$_set"/*.hex "$_set/SHA256SUMS"
 pkg_stage "$PKG_DIR/payload/bin" "bin"
 pkg_stage "$_set" "board-firmware/strata"
 pkg_stage "$_stock" "board-firmware/stock"
+[ -f "$PWD/$PKG_WORK/vds/$VDS_HEX" ] \
+    || pkg_die "board-firmware: stock set $VDS_FROM is not in STOCK_BOARD_SETS (the VDS firmware comes from it)"
+( cd "$PWD/$PKG_WORK/vds" && sha256sum -b "$VDS_HEX" > SHA256SUMS )
+chmod 0644 "$PWD/$PKG_WORK/vds"/*
+pkg_stage "$PWD/$PKG_WORK/vds" "board-firmware/vds"
 pkg_ship "bin" "board-firmware"
 pkg_end
