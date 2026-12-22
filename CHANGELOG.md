@@ -4,6 +4,28 @@ All notable Strata Firmware (formerly No Purge Firmware) changes are recorded he
 feature can be implemented and replica-tested without yet being validated on
 both printer models or through every real-world workflow.
 
+## [Unreleased] - feed-only
+
+Fixes published to the OTA feed but not yet in a tagged `.tgz` release. Each
+bullet is one feed push; when this list reaches **five**, cut a release, fold
+these into its versioned entry, and clear this section (see `docs/building.md`,
+"Feed-only fixes and the every-fifth release").
+
+- **R15: filament sync with OrcaSlicer and slicers built on it.** The
+  slicer's sync button (top right of the Filament box) now reads each head's
+  filament type and colour from the printer. In the slicer's printer
+  connection settings, set **Printer Agent** to **Moonraker** and paste the
+  printer's API key, which you can see by opening
+  `http://<printer-ip>:7125/access/api_key` in a browser. Add the key before
+  you press the sync button for the first time (step by step:
+  [Filament sync with your slicer](docs/slicer-filament-sync.md)). To sync
+  colours only and keep your own filament profiles, set the slicer's
+  **Preferences**, **Filament sync mode** to **Color only**. Strata now has Moonraker's
+  API keys switched on so the slicer's key is accepted; anything on your own
+  network still connects without a key, so Mainsail, Fluidd, the
+  touchscreen and uploads work as before. *(Tested on a Creator 5 Pro with
+  Kobra Slicer: colour and type of all four heads synced.)*
+
 ## [3.0.0] - 2026-12-22
 
 **If you installed 2.0.0 or older, do a full USB install of this version. New

@@ -32,6 +32,7 @@ soldering, no computer skills needed to get started.
 - 🌬️ **Fans that look after themselves.** Mainboard fan always on and quiet; chamber fans only when the chamber needs it.
 - 🔌 **Power-loss recovery.** After a power cut the head is locked and the bed kept warm; Resume finds where the nozzle really stopped and carries on.
 - 🌡️ **Drives the FlashForge drying box (VDS).** Dry by material, pause, resume, keep dry, and update its firmware.
+- 🎨 **Filament sync with OrcaSlicer-based slicers.** The slicer's sync button reads each head's filament type and colour from the printer ([setup](docs/slicer-filament-sync.md)).
 
 **Control it your way**
 
@@ -137,6 +138,14 @@ with **Prime length**. It is off out of the box.
   end-of-drying tune can be turned off, and Strata can update the dryer's
   own firmware. FlashForge's 25 drying presets
   are built in, and you can change them or add your own.
+- **Filament sync with OrcaSlicer and slicers built on it.** Press the
+  sync button in the slicer's Filament box and it reads each head's
+  filament type and colour from the printer. In the slicer's printer
+  connection settings set Printer Agent to Moonraker and paste the printer's
+  API key (open `http://<printer-ip>:7125/access/api_key` in a browser to
+  see it) before the first press. Colour only, keeping your own filament
+  profiles: Preferences, Filament sync mode, Color only. Step by step:
+  [Filament sync with your slicer](docs/slicer-filament-sync.md).
 - **Fans that look after themselves.** The mainboard fan is always on at a
   quiet 30% and speeds up when the board gets warm. The intake and filtered
   exhaust fans only run to hold the chamber at your filament's chamber
