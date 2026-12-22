@@ -37,7 +37,8 @@ these into its versioned entry, and clear this section (see `docs/building.md`,
     of your `printer.cfg` to go back ([details](docs/print-pipeline.md)).
   *(Tested on a Creator 5 Pro, 23/12/2026: heater fix and MPC calibration on
   all five heaters, SFTP upload and download, Restart from both screens
-  through an iBoot-G2, the delete switch on and off.)*
+  through an iBoot-G2, the delete switch on and off, and a print start with
+  the first head warming to 210 C in its dock.)*
 
 - **R15: filament sync with OrcaSlicer and slicers built on it.** The
   slicer's sync button (top right of the Filament box) now reads each head's
