@@ -11,6 +11,34 @@ bullet is one feed push; when this list reaches **five**, cut a release, fold
 these into its versioned entry, and clear this section (see `docs/building.md`,
 "Feed-only fixes and the every-fifth release").
 
+- **R16: steadier heaters, SFTP, restart through a network power switch,
+  deleting unprinted files, and a hot nozzle at the start.**
+  - **Heaters no longer switch off for a second in every six.** FlashForge's
+    Klipper renewed each heater's safety deadline every 6 seconds while the
+    deadline was 5, so every heater (hotends, bed, chamber) dropped to zero
+    power for about a second, all the time. On a Creator 5 Pro the hotends
+    now settle within 0.5 °C in about 45 seconds; before, they never did.
+  - **Heater tuning by heat model (MPC), optional.** The four hotends and the
+    bed can run on a heat model instead of PID once calibrated with
+    `MPC_CALIBRATE_TOOL` and `FF_MPC_CALIBRATE`. Until you calibrate, nothing
+    changes ([how](docs/heater-tuning.md)).
+  - **SFTP.** WinSCP, FileZilla, `scp` and `sftp` now connect with the SSH
+    login ([how](docs/sftp.md)).
+  - **Restart through a network power switch.** With a switch set up
+    ([how](docs/network-power.md)), the touchscreen shows Restart Printer on
+    the Power Devices and Updates screens, with a warning if a print is
+    running.
+  - **Delete unprinted files.** Settings, System, Storage: once a day, deletes
+    files you uploaded and never printed once they are 30 days old. Off until
+    you turn it on.
+  - **The first head warms to its first-layer temperature in the dock**, not
+    60 °C below it. If a filament oozes in the dock, put
+    `[gcode_macro START_PRINT]` and `variable_dock_warm_delta: 60` at the end
+    of your `printer.cfg` to go back ([details](docs/print-pipeline.md)).
+  *(Tested on a Creator 5 Pro, 23/12/2026: heater fix and MPC calibration on
+  all five heaters, SFTP upload and download, Restart from both screens
+  through an iBoot-G2, the delete switch on and off.)*
+
 - **R15: filament sync with OrcaSlicer and slicers built on it.** The
   slicer's sync button (top right of the Filament box) now reads each head's
   filament type and colour from the printer. In the slicer's printer

@@ -1,0 +1,16 @@
+/bin/sh -c "
+# SFTP for the stock dropbear: bin/strata-sftp.py says how and why. After
+# dropbear-keys, because both restart dropbear and this one must restart the
+# one that already has the persistent host keys.
+#
+# IT NEVER EXITS NON-ZERO -- SSH is how a printer is rescued.
+MODDIR=/usr/data/strata
+[ -f \$MODDIR/strata-env.sh ] && . \$MODDIR/strata-env.sh
+
+if [ ! -f \$MODDIR/bin/strata-sftp.py ] || [ ! -x \"\$FF_PYTHON\" ]; then
+    echo 'sftp: !! no strata-sftp.py or no interpreter -- SFTP left off'
+    exit 0
+fi
+\"\$FF_PYTHON\" \$MODDIR/bin/strata-sftp.py
+exit 0
+"

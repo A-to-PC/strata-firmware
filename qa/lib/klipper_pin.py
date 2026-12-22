@@ -5,6 +5,7 @@ repo, so a test of them has to read the tarball the build unpacks. Each file
 is extracted once into a cache directory named after the pin, so a re-pin
 never reads a stale copy.
 """
+import os
 import re
 import tarfile
 import tempfile
@@ -23,7 +24,15 @@ def tarball():
 
 
 def pinned_file(rel):
-    """Path to klippy/<rel> from the pinned tarball, or None if not fetched."""
+    """Path to klippy/<rel> from the pinned tarball, or None if not fetched.
+
+    STRATA_KLIPPER_SRC=<fork checkout> reads the file from that checkout
+    instead, to test a fork change before it is committed and re-pinned.
+    """
+    src = os.environ.get("STRATA_KLIPPER_SRC")
+    if src:
+        out = Path(src) / "klippy" / rel
+        return out if out.is_file() else None
     tgz = tarball()
     if not tgz.is_file():
         return None

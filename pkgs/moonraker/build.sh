@@ -31,6 +31,13 @@ pkg_stage "$_src" "moonraker"
 # HelixScreen as "Unknown". (PKG_EXCLUDE strips only the root .version stamp.)
 echo "$MOONRAKER_VERSION" > "$PKG_WORK/stage$MODDIR/moonraker/.version"
 rm -rf "$PKG_WORK/stage$MODDIR/moonraker/tests"
+# Our own components (payload/moonraker/components), beside Moonraker's: a
+# component is a module in moonraker.components, loaded when its section is
+# in the config. File by file: Moonraker's components/ already exists in the
+# stage, and cp -a of a directory onto one would nest it inside.
+for _c in "$PKG_DIR"/payload/moonraker/components/*.py; do
+    pkg_stage "$_c" "moonraker/components/$(basename "$_c")"
+done
 
 # moonraker.conf is Moonraker's config -- its socket, its trusted clients and
 # its components -- and is meaningless without the server it configures.

@@ -90,8 +90,9 @@ no origin for which skipping it is right. It then runs `START_PRINT` if its
 `START_PRINT` keeps the app's steps but not its order, with the app's own
 addresses noted in the config beside each step: `_FF_PREFLIGHT` for every tool
 in `TOOLS=`, then `G90`, `M82`, `BED_MESH_CLEAR`, `M140` so the bed heats from
-the start, `M104` to warm the first head **in its dock** to
-`dock_warm_delta` (60 °C) below its first-layer temperature, one
+the start, `M104` to warm the first head **in its dock** to its first-layer
+temperature (`dock_warm_delta`, 0 °C; set it to 60 to warm the head 60 °C
+below instead, as before, if a filament oozes in the dock), one
 `G28 NOPARK=1` (the bed heats on its way up, so there is no second `G28 Z`
 after `M190`), `SET_GCODE_OFFSET X=0 Y=0 MOVE=1`,
 `SET_IDLE_TIMEOUT TIMEOUT=864000`, `_FF_NOZZLE_CLEAN` for the used tools only

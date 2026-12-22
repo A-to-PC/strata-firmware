@@ -103,7 +103,8 @@ pypkg_version() {
 # ZLIB_TGZ is pinned above for CPython; pkgs/3rdparty/zlib builds it once for all.
 SODIUM_TGZ="${SODIUM_TGZ:-$ROOT/vendor/libsodium-${SODIUM_VERSION:-unpinned}.tar.gz}"
 SNTPD_TGZ="${SNTPD_TGZ:-$ROOT/vendor/sntpd-${SNTPD_VERSION:-unpinned}.tar.gz}"
-export SODIUM_TGZ SNTPD_TGZ
+OPENSSH_TGZ="${OPENSSH_TGZ:-$ROOT/vendor/openssh-${OPENSSH_VERSION:-unpinned}.tar.gz}"
+export SODIUM_TGZ SNTPD_TGZ OPENSSH_TGZ
 
 # Output paths are derived by pkgs/lib.sh's pkg_out; these three aliases remain
 # only because payload.sh and fetch-assets.sh name them. Add nothing here.

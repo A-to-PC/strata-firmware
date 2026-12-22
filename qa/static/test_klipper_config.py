@@ -478,9 +478,10 @@ def test_start_print_gates_the_heads_afc_will_print_with():
                                maps={"e0": [], "e2": ["T0", "T2"]})
     assert _line(lines, "_FF_PREFLIGHT") == "_FF_PREFLIGHT TOOL=2 TOOLS=2,1"
     assert _line(lines, "T0") == "T0"
-    # Dock warm, then print temp: both by the FILE's T0, which AFC maps.
+    # Dock warm, then print temp: both by the FILE's T0, which AFC maps
+    # (the dock warm is the first-layer temperature since 22/12/2026).
     assert [ln for ln in lines if ln.startswith("M104")] == \
-        ["M104 S160.0 T0", "M104 S220.0 T0"]
+        ["M104 S220.0 T0", "M104 S220.0 T0"]
     offset = _line(lines, "TOOLCHANGE_SET_PRINT_OFFSET")
     assert "TOOL=" not in offset, (
         "the print offset belongs to the head on the carriage after T0, which "
@@ -1463,11 +1464,15 @@ def test_a_files_clean_overrides_the_switch_either_way():
 
 
 def test_the_first_head_warms_in_its_dock_before_the_home():
+    # Jason, 21/12/2026: "change target nozzle temp on bed rise from 170 to
+    # print temp of 1st layer" -- the head warms to the full first-layer
+    # temperature in its dock while the bed rises (was 60 below).
     lines, _ = _start_print({"TOOL": "1", "TOOLS": "1:230", "NOZZLE": "230",
                              "BED": "60"})
-    warm = lines.index("M104 S170.0 T1")          # 60 below first layer
+    warm = lines.index("M104 S230.0 T1")          # first-layer temperature
     assert lines.index("M140 S60.0") < warm < lines.index("G28 NOPARK=1")
     assert lines.index("G28 NOPARK=1") < lines.index("T1")
+    assert "M104 S170.0 T1" not in lines
 
 
 def test_print_start_homes_once():
@@ -1476,9 +1481,9 @@ def test_print_start_homes_once():
     assert [ln for ln in lines if ln.startswith("G28")] == ["G28 NOPARK=1"]
 
 
-def test_the_dock_warm_is_60_below_first_layer():
+def test_the_dock_warm_is_the_first_layer_temperature():
     v = _render_vars(_parse("Creator5Pro"), "START_PRINT")
-    assert v["dock_warm_delta"] == 60
+    assert v["dock_warm_delta"] == 0
 
 
 # --------------------------------------------------------------------------

@@ -297,6 +297,12 @@ get_git https://github.com/alpinelinux/apk-tools.git \
 get "https://github.com/troglobit/sntpd/releases/download/v$SNTPD_VERSION/sntpd-$SNTPD_VERSION.tar.gz" \
     "$SNTPD_TGZ" "$SNTPD_SHA256"
 
+# --- SFTP
+# sftp-server only (pkgs/3rdparty/sftp-server); the SSH server stays
+# FlashForge's dropbear. cdn.openbsd.org is OpenSSH's own mirror network.
+get "https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-$OPENSSH_VERSION.tar.gz" \
+    "$OPENSSH_TGZ" "$OPENSSH_SHA256"
+
 # The toolchain, on the pkg_needs condition that decides whether payload.sh has
 # to compile at all. Wrong here is not a slow build but a stopped one.
 if [ "$ALL" = 1 ] \
