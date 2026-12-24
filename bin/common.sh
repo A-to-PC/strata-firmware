@@ -53,6 +53,9 @@ FFMPEG_TGZ="${FFMPEG_TGZ:-$ROOT/vendor/ffmpeg-${FFMPEG_VERSION:-unpinned}.tar.xz
 KLIPPER_TGZ="${KLIPPER_TGZ:-$ROOT/vendor/klipper-${KLIPPER_VERSION:-unpinned}.tar.gz}"
 AFC_TGZ="${AFC_TGZ:-$ROOT/vendor/AFC-Klipper-Add-On-${AFC_VERSION:-unpinned}.tar.gz}"
 OBICO_TGZ="${OBICO_TGZ:-$ROOT/vendor/moonraker-obico-${OBICO_VERSION:-unpinned}.tar.gz}"
+PBSOLO_TGZ="${PBSOLO_TGZ:-$ROOT/vendor/solo-print-buddy-ai-${PBSOLO_VERSION:-unpinned}.tar.gz}"
+PBMODEL_NPZ="${PBMODEL_NPZ:-$ROOT/vendor/printer-buddy-lite-${PBMODEL_TAG:-unpinned}.npz}"
+PBMODEL_JSON="${PBMODEL_JSON:-$ROOT/vendor/printer-buddy-lite-${PBMODEL_TAG:-unpinned}.json}"
 MIPS_TOOLCHAIN_TGZ="${MIPS_TOOLCHAIN_TGZ:-$ROOT/vendor/${MIPS_TOOLCHAIN_FILE:-mips-toolchain.tar.gz}}"
 SKALIBS_TGZ="${SKALIBS_TGZ:-$ROOT/vendor/skalibs-${SKALIBS_VERSION:-unpinned}.tar.gz}"
 S6_TGZ="${S6_TGZ:-$ROOT/vendor/s6-${S6_VERSION:-unpinned}.tar.gz}"
@@ -61,7 +64,7 @@ S6RC_TGZ="${S6RC_TGZ:-$ROOT/vendor/s6-rc-${S6RC_VERSION:-unpinned}.tar.gz}"
 
 export MAINSAIL_ZIP FLUIDD_ZIP HELIX_TGZ MOONRAKER_TGZ KLIPPER_TGZ MIPS_TOOLCHAIN_TGZ
 export SKALIBS_TGZ S6_TGZ EXECLINE_TGZ S6RC_TGZ
-export TIMELAPSE_TGZ X264_TGZ FFMPEG_TGZ AFC_TGZ OBICO_TGZ
+export TIMELAPSE_TGZ X264_TGZ FFMPEG_TGZ AFC_TGZ OBICO_TGZ PBSOLO_TGZ PBMODEL_NPZ PBMODEL_JSON
 
 # Built with the GLIBC toolchain above: a musl-linked interpreter cannot dlopen
 # a glibc c_helper.so, and dlopen is how klippy loads it.
@@ -70,6 +73,7 @@ OPENSSL_TGZ="${OPENSSL_TGZ:-$ROOT/vendor/openssl-${OPENSSL_VERSION:-unpinned}.ta
 SQLITE_TGZ="${SQLITE_TGZ:-$ROOT/vendor/sqlite-autoconf-${SQLITE_VERSION:-unpinned}.tar.gz}"
 ZLIB_TGZ="${ZLIB_TGZ:-$ROOT/vendor/zlib-${ZLIB_VERSION:-unpinned}.tar.gz}"
 LIBFFI_TGZ="${LIBFFI_TGZ:-$ROOT/vendor/libffi-${LIBFFI_VERSION:-unpinned}.tar.gz}"
+JPEG_TGZ="${JPEG_TGZ:-$ROOT/vendor/jpegsrc.v${JPEG_VERSION:-unpinned}.tar.gz}"
 XZ_TGZ="${XZ_TGZ:-$ROOT/vendor/xz-${XZ_VERSION:-unpinned}.tar.gz}"
 BZIP2_TGZ="${BZIP2_TGZ:-$ROOT/vendor/bzip2-${BZIP2_VERSION:-unpinned}.tar.gz}"
 EXPAT_TGZ="${EXPAT_TGZ:-$ROOT/vendor/expat-${EXPAT_VERSION:-unpinned}.tar.gz}"
@@ -78,7 +82,7 @@ EXPAT_TGZ="${EXPAT_TGZ:-$ROOT/vendor/expat-${EXPAT_VERSION:-unpinned}.tar.gz}"
 PY_MM="${PY_MM:-3.13}"
 export PY_MM
 
-export PY_TGZ OPENSSL_TGZ SQLITE_TGZ ZLIB_TGZ LIBFFI_TGZ XZ_TGZ BZIP2_TGZ
+export PY_TGZ OPENSSL_TGZ SQLITE_TGZ ZLIB_TGZ LIBFFI_TGZ XZ_TGZ BZIP2_TGZ JPEG_TGZ
 export EXPAT_TGZ
 
 # pypkg_var maps a PYPKG_LIST entry plus a suffix to the variable versions.env

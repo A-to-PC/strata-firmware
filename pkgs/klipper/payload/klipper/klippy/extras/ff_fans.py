@@ -1,9 +1,10 @@
 # Automatic chamber and mainboard fan control for the Creator 5 / 5 Pro.
 #
 # Jason's design (19/12/2026):
-#   - Mainboard cooling fan (chamber_fan, PE11): on at ALL times, 30% (40% was
-#     audible), 25% at or under 45 C, even steps from 50 C up to 100% at
-#     100 C (mainboard chip temperature). Not driven by G-code.
+#   - Mainboard cooling fan (chamber_fan, PE11): 30% (40% was audible), 25%
+#     at or under 45 C, even steps from 50 C up to 100% at 100 C (mainboard
+#     chip temperature). Not driven by G-code. OFF while the chamber heater
+#     has a target, as stock (23/12/2026).
 #   - Chamber fans: the intake / heater fan (chamber_heat_fan, PD12) and the
 #     filtered exhaust (chamber_cool_fan PE5 + chamber_loop_fan PB10) are only
 #     active to hold the chamber at its set temperature, off otherwise. The set
@@ -142,6 +143,10 @@ class FFFans:
         self.heater_fan_speed = config.getfloat(
             'heater_fan_speed', .9, minval=0., maxval=1.)
         self.heater_temp = config.getfloat('heater_temp', 50.)
+        # Stock app: chamber_loop_fan 0.3 while the chamber heater has a
+        # target (docs/notes/25, 47). Jason 23/12: "add loop fan at .3".
+        self.heater_loop_speed = config.getfloat(
+            'heater_loop_speed', .3, minval=0., maxval=1.)
         # Mainboard
         self.board_sensor_name = config.get(
             'board_sensor', 'temperature_sensor mainboard')
@@ -255,19 +260,28 @@ class FFFans:
             chamber_temp, setpoint, self.cooling, self.chamber_band,
             self.chamber_min_speed, heater_target, self.heater_fan_speed,
             self.heater_temp if self.heater is not None else 1e9)
+        loop = exhaust
+        if self.heater is not None and heater_target and heater_target > 0.:
+            loop = max(loop, self.heater_loop_speed)
         board_temp = self._temp(self.board_sensor, eventtime)
         self.board_step = board_step(board_temp, self.board_steps,
                                      self.board_step, self.board_hysteresis)
         board = board_speed(board_temp, self.board_target, self.board_band,
                             self.board_min_speed, self.board_steps,
                             self.board_step)
+        # Stock keeps chamber_fan off while the chamber heats (virtual_sdcard:
+        # M141/M191 S>0 forces "M106 P3 S0", "the chamber fan would fight
+        # the heater"). Proven 23/12/2026: off, the chamber reached 50 C from
+        # 31.5 C in 7 min 26 s; running, it gained half as much per minute.
+        if self.heater is not None and heater_target and heater_target > 0.:
+            board = 0.
         self.status = {
             'enabled': self.enabled, 'chamber_temp': chamber_temp,
             'chamber_setpoint': setpoint, 'cooling': self.cooling,
             'board_temp': board_temp, 'board_target': self.board_target,
             'intake': round(intake, 3), 'exhaust': round(exhaust, 3),
-            'board': round(board, 3)}
-        return intake, exhaust, board
+            'loop': round(loop, 3), 'board': round(board, 3)}
+        return intake, exhaust, loop, board
 
     def _set(self, name, speed):
         fan = self.fans[name].fan
@@ -278,10 +292,11 @@ class FFFans:
         if not self.enabled or self.printer.is_shutdown():
             return eventtime + self.interval
         try:
-            intake, exhaust, board = self.compute(eventtime)
+            intake, exhaust, loop, board = self.compute(eventtime)
             self._set(INTAKE, intake)
             for name in EXHAUST:
-                self._set(name, exhaust)
+                self._set(name, loop if name == 'chamber_loop_fan'
+                          else exhaust)
             self._set(BOARD, board)
         except Exception:
             logging.exception("ff_fans: update")

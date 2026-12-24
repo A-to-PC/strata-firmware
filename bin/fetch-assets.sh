@@ -207,6 +207,14 @@ get "https://github.com/mainsail-crew/moonraker-timelapse/archive/$TIMELAPSE_VER
 get "https://github.com/TheSpaghettiDetective/moonraker-obico/archive/$OBICO_VERSION.tar.gz" \
     "$OBICO_TGZ" "$OBICO_SHA256"
 
+# The on-printer AI check: Printer Buddy's numpy runner and their lite model.
+get "https://github.com/printer-buddy/solo-print-buddy-ai/archive/$PBSOLO_VERSION.tar.gz" \
+    "$PBSOLO_TGZ" "$PBSOLO_SHA256"
+get "https://github.com/printer-buddy/printer-buddy/releases/download/$PBMODEL_TAG/printer-buddy-lite.npz" \
+    "$PBMODEL_NPZ" "$PBMODEL_NPZ_SHA256"
+get "https://github.com/printer-buddy/printer-buddy/releases/download/$PBMODEL_TAG/model.json" \
+    "$PBMODEL_JSON" "$PBMODEL_JSON_SHA256"
+
 # AFC. Ungated like timelapse: ff-afc.cfg is always included, and a section
 # whose extra is missing stops klippy at config load.
 get "https://github.com/AFCProject/AFC-Klipper-Add-On/archive/$AFC_VERSION.tar.gz" \
@@ -247,6 +255,8 @@ get "https://github.com/madler/zlib/releases/download/v$ZLIB_VERSION/zlib-$ZLIB_
     "$ZLIB_TGZ" "$ZLIB_SHA256"
 get "https://github.com/libffi/libffi/releases/download/v$LIBFFI_VERSION/libffi-$LIBFFI_VERSION.tar.gz" \
     "$LIBFFI_TGZ" "$LIBFFI_SHA256"
+get "https://www.ijg.org/files/jpegsrc.v$JPEG_VERSION.tar.gz" \
+    "$JPEG_TGZ" "$JPEG_SHA256"
 get "https://github.com/tukaani-project/xz/releases/download/v$XZ_VERSION/xz-$XZ_VERSION.tar.gz" \
     "$XZ_TGZ" "$XZ_SHA256"
 get "https://sourceware.org/pub/bzip2/bzip2-$BZIP2_VERSION.tar.gz" \

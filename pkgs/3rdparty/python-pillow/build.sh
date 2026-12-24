@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pillow with zlib and nothing else -- built for the printer's CPython, into its site-packages.
+# Pillow with zlib and JPEG -- built for the printer's CPython, into its site-packages.
 set -euo pipefail
 . ./bin/common.sh
 . pkgs/lib.sh
@@ -16,7 +16,7 @@ pkg_unpack "$(pypkg_tgz pillow)"
 # directly. --disable-platform-guessing is the important one -- without it
 # pillow probes for jpeg, tiff and the rest by trying to LINK against the build
 # machine's copies.
-PKG_PY_SETUP_ARGS="--disable-jpeg --disable-tiff --disable-webp
+PKG_PY_SETUP_ARGS="--enable-jpeg --disable-tiff --disable-webp
     --disable-jpeg2000 --disable-imagequant --disable-lcms --disable-freetype
     --disable-xcb --disable-platform-guessing --enable-zlib
     -I$PKG_SYSROOT$MODDIR/include -L$PKG_SYSROOT$MODDIR/lib"

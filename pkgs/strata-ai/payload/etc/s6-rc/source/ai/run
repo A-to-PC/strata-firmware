@@ -1,0 +1,20 @@
+#!/bin/sh
+# The on-printer AI check (strata-ai.py), as s6 runs it. Exec'd by
+# s6-supervise, never by hand.
+#
+# OFF IS NOT AN EXIT: the script itself stays up, idle, and reads the
+# AI_CHECK setting every 10 s, so turning it on needs no restart. A run
+# script that exits is respawned, which is a restart loop with extra steps.
+#
+# NICE 15, below obico's 10: Klipper's timing first, then Moonraker, then the
+# remote viewer, and only then this half second of numpy every 30 s.
+MODDIR=/usr/data/strata
+[ -f $MODDIR/strata-env.sh ] && . $MODDIR/strata-env.sh
+
+if [ ! -x "$FF_PYTHON" ] || [ ! -f "$MODDIR/ai/lite_numpy.py" ]; then
+    echo "ai: !! no interpreter or no model under $MODDIR/ai -- the install did not complete"
+    sleep 30
+    exit 1
+fi
+
+exec nice -n 15 "$FF_PYTHON" -I "$MODDIR/bin/strata-ai.py"

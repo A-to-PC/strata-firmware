@@ -20,6 +20,7 @@ soldering, no computer skills needed to get started.
 
 - ♻️ **No colour purge from the firmware.** Four heads, four colours, nothing dumped in the bin.
 - ⚡ **Tool changes in about 3.5 seconds print to print**, every one timed and logged.
+- ↕️ **Tool changes stay clear of the print.** The head stays lifted until it is over where it prints next.
 - 🚀 **A faster print start.** One home, one pick-up, no purge. Optional Prime if you want it.
 - ✂️ **Skip a failed part, keep the rest.** Cancel one object; the others print on.
 
@@ -30,6 +31,9 @@ soldering, no computer skills needed to get started.
 - 🅿️ **Parks out of the way.** Back left after every print and every Home; the bed drops for plate cleaning.
 - 💡 **Chamber light on at print start**, off by itself 10 minutes after.
 - 🌬️ **Fans that look after themselves.** Mainboard fan always on and quiet; chamber fans only when the chamber needs it.
+- 🎚️ **Steady heaters.** No more heaters dropping out for a second in every six; the bed is fully hot before levelling; the Pro's chamber heater runs at full power.
+- 🧰 **A button to recover a head that will not pick up** (RECOVER_TOOL), in the touchscreen's Macros panel.
+- 🗑️ **Delete unprinted files** after 30 days, once a day. Off until you turn it on.
 - 🔌 **Power-loss recovery.** After a power cut the head is locked and the bed kept warm; Resume finds where the nozzle really stopped and carries on.
 - 🌡️ **Drives the FlashForge drying box (VDS).** Dry by material, pause, resume, keep dry, and update its firmware.
 - 🎨 **Filament sync with OrcaSlicer-based slicers.** The slicer's sync button reads each head's filament type and colour from the printer ([setup](docs/slicer-filament-sync.md)).
@@ -40,7 +44,9 @@ soldering, no computer skills needed to get started.
 - 🌐 **Mainsail in any web browser**, on your phone, tablet or computer.
 - 🎥 **A smooth live camera**, not a picture every few seconds.
 - 👁️ **Obico remote watching and failure detection**, linked from the touchscreen.
+- 🤖 **An AI print check on the printer itself**, no server needed: pauses or warns when the camera sees a failure. Off until you turn it on.
 - 🖨️ **Send prints from your slicer**: OrcaSlicer, Kobra Slicer and others.
+- 🔁 **Restart through a network power switch**, from the touchscreen ([setup](docs/network-power.md)).
 
 **Easy to keep up to date**
 
@@ -55,11 +61,13 @@ soldering, no computer skills needed to get started.
 - 🔘 **Calibrate everything with one button** (`AC_CALIBRATE_ALL`), about 1 hour 35 minutes, old against new before you save.
 - 🔇 **Quieter motors.** Optional board firmware that removes FlashForge's 198 Hz motor hum, fail-safe back to stock.
 - 🎵 **Motor noise test.** Two minutes to hear whether your motors have the hum.
+- 📈 **Heater tuning by heat model (MPC)**, optional, for the hotends, the bed and the Pro's chamber heater ([how](docs/heater-tuning.md)).
 
 **For tinkerers**
 
 - 🛠️ **Full, current Klipper** with proper toolchanger support; every step of a print is a macro you can read.
 - 🔑 **SSH as root**, and your own startup scripts kept across updates.
+- 📂 **SFTP**: WinSCP, FileZilla, `scp` and `sftp` connect with the SSH login ([how](docs/sftp.md)).
 
 **Previews** (built and bench-tested, not yet tried on a printer): 🛟 rescue stick ·
 🅿️ pause parks clear of the print · 🔥 resume heats one head at a time ·
@@ -89,7 +97,12 @@ Slicer · 🎨 tool mapping, backup spools and Spoolman.
 - **Tool changes in about 3.5 seconds print to print**, from one head
   stopping to the next head printing. Every change is timed and logged, so
   you can see it for yourself.
+- **Tool changes stay clear of the print.** The head lifts 2 mm at the end of
+  a layer and stays up until it is over where it prints next, so the new head
+  does not drag across parts or the prime tower.
 - **A faster start** (below): one home, one pick-up, no purge before the job.
+  The first head warms to its first-layer temperature in the dock, not 60 °C
+  below it ([details](docs/print-pipeline.md)).
 - **Skip a failed part, keep the rest.** If one object on the plate fails,
   cancel just that one from the screen or the browser. The others carry on,
   and tool changes keep working around the skipped part.
@@ -151,6 +164,19 @@ with **Prime length**. It is off out of the box.
   exhaust fans only run to hold the chamber at your filament's chamber
   temperature (35 °C if the file sets none), so they are silent the rest of
   the time.
+- **Steady heaters.** FlashForge's Klipper switched every heater off for
+  about a second in every six. That is fixed, so the hotends now settle within
+  0.5 °C. The bed reaches its full temperature before levelling, not 5 °C
+  short of it, and the Creator 5 Pro's chamber heater runs at full power
+  (FlashForge capped it at 80%).
+- **A button to recover a head that will not pick up.** After a crash, or a
+  blob pulled off a head, a head can fail every pickup (E0051-E0054).
+  **RECOVER_TOOL** in the touchscreen's Macros panel resets its lock and
+  proves it with one pickup and dock
+  ([how](docs/known-issues.md#tool-pickup-fails-at-some-docks-e0051-e0054)).
+- **Delete unprinted files.** Settings, System, Storage: once a day it deletes
+  files you uploaded and never printed once they are 30 days old. Off until
+  you turn it on.
 
 ### Control it your way
 
@@ -162,8 +188,16 @@ with **Prime length**. It is off out of the box.
 - **A smooth live camera** in the browser, not a picture every few seconds.
 - **Remote watching and failure detection** with Obico, on obico.io or your
   own server, linked from the touchscreen.
+- **An AI print check on the printer itself.** It watches the print through
+  the camera and pauses, or only warns, when it sees spaghetti, warping or a
+  loose first layer. No server or account. Off until you turn it on
+  ([how](docs/ai-check.md)). AI model provided by Printer Buddy
+  (https://github.com/printer-buddy/printer-buddy).
 - **Send prints straight from your slicer.** Anything that talks to Klipper
   printers works: OrcaSlicer, Kobra Slicer and others.
+- **Restart through a network power switch.** With a switch set up
+  ([how](docs/network-power.md)), the touchscreen shows Restart Printer on
+  the Power Devices and Updates screens, with a warning if a print is running.
 
 ### Easy to keep up to date
 
@@ -244,6 +278,11 @@ through these steps flashed all four boards and passed every check.
 - **SSH as root**, with a password chosen on your first install and saved to
   your USB stick.
 - **Your own startup scripts**, kept across updates.
+- **SFTP.** WinSCP, FileZilla, `scp` and `sftp` connect with the SSH login
+  ([how](docs/sftp.md)).
+- **Heater tuning by heat model (MPC), optional**, for the four hotends, the
+  bed and the Creator 5 Pro's chamber heater. Nothing changes until you
+  calibrate ([how](docs/heater-tuning.md)).
 
 ### Previews: not yet tried on a printer
 

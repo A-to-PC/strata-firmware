@@ -11,17 +11,49 @@ bullet is one feed push; when this list reaches **five**, cut a release, fold
 these into its versioned entry, and clear this section (see `docs/building.md`,
 "Feed-only fixes and the every-fifth release").
 
-- **R16: steadier heaters, SFTP, restart through a network power switch,
-  deleting unprinted files, and a hot nozzle at the start.**
+- **R16: steadier heaters, tool changes that stay clear of the print, SFTP,
+  restart through a network power switch, deleting unprinted files, a hot
+  nozzle at the start, and an AI print check.**
   - **Heaters no longer switch off for a second in every six.** FlashForge's
     Klipper renewed each heater's safety deadline every 6 seconds while the
     deadline was 5, so every heater (hotends, bed, chamber) dropped to zero
     power for about a second, all the time. On a Creator 5 Pro the hotends
     now settle within 0.5 °C in about 45 seconds; before, they never did.
-  - **Heater tuning by heat model (MPC), optional.** The four hotends and the
-    bed can run on a heat model instead of PID once calibrated with
-    `MPC_CALIBRATE_TOOL` and `FF_MPC_CALIBRATE`. Until you calibrate, nothing
-    changes ([how](docs/heater-tuning.md)).
+  - **Heater tuning by heat model (MPC), optional.** The four hotends, the
+    bed and the Creator 5 Pro's chamber heater can run on a heat model
+    instead of PID once calibrated with `MPC_CALIBRATE_TOOL` and `FF_MPC_CALIBRATE`. Until you calibrate, nothing
+    changes ([how](docs/heater-tuning.md)). The hotend wattage, 52 W, is
+    measured from a spare heater, and the filament setting was checked by
+    purging on two heads: the temperature held within 0.2 °C.
+  - **Creator 5 Pro chamber heater.** It now runs at full power (FlashForge
+    caps it at 80%), the chamber filter fan stays off while the chamber heats
+    (as FlashForge does; running, it halved the heating rate), the printer
+    does not go idle while the chamber heats, and the heater board's 24 V supply stays
+    on with the chamber heater. With the door and lid shut it heated from
+    32 °C to 50 °C in 7 min 36 s on the heat model and overshot by 0.23 °C.
+  - **The bed reaches its full temperature before levelling.** FlashForge's
+    Klipper let the print carry on 5 °C below the bed target. The bed now
+    heats aiming 2 °C over the print temperature while it rises and homes, so
+    it does not slow for the last degree, levelling waits until it reads the
+    print temperature, then the target goes back to the print temperature.
+  - **The head stays lifted from the end of one layer to the start of the
+    next across a tool change.** The new head came back from its dock to
+    where the old head had stopped, dropped to print height there, and then
+    crossed to the prime tower or the next part at that height, knocking
+    parts and the tower off the bed. Now the old head lifts 2 mm before it
+    leaves, and the new head stays 2 mm up until it is over where it prints
+    next, model or prime tower, where the slicer's own move lowers it. To
+    change the lift, put `[AFC]` and `z_hop: <mm>` at the end of your
+    `printer.cfg` (0 turns it off). Pause and resume still go back to where
+    the print stopped.
+  - **A button to recover a head that will not pick up.** After a crash, or
+    a blob pulled off a head, that head could fail every pickup
+    (E0051-E0054) because its lock gear had lost its open position, and the
+    firmware's own retry cannot fix that. **RECOVER_TOOL** in the
+    touchscreen's Macros panel (or `RECOVER_TOOL TOOL=<n>`) seats on the
+    head slowly, resets the lock and proves it with one pickup and dock
+    ([how](docs/known-issues.md#tool-pickup-fails-at-some-docks-e0051-e0054)).
+    Proven on the printer, from the console and the touchscreen.
   - **SFTP.** WinSCP, FileZilla, `scp` and `sftp` now connect with the SSH
     login ([how](docs/sftp.md)).
   - **Restart through a network power switch.** With a switch set up
@@ -35,10 +67,20 @@ these into its versioned entry, and clear this section (see `docs/building.md`,
     60 °C below it. If a filament oozes in the dock, put
     `[gcode_macro START_PRINT]` and `variable_dock_warm_delta: 60` at the end
     of your `printer.cfg` to go back ([details](docs/print-pipeline.md)).
+  - **AI print check, optional.** The printer watches the print through its
+    camera and pauses, or only warns, after three bad checks in a row
+    (spaghetti, warping, a loose first layer). It runs on the printer, no
+    server needed, and is off until `AI_CHECK ENABLE=1`
+    ([how](docs/ai-check.md)). Not yet used on a real failed print. AI model
+    provided by Printer Buddy (https://github.com/printer-buddy/printer-buddy).
   *(Tested on a Creator 5 Pro, 23/12/2026: heater fix and MPC calibration on
-  all five heaters, SFTP upload and download, Restart from both screens
-  through an iBoot-G2, the delete switch on and off, and a print start with
-  the first head warming to 210 C in its dock.)*
+  all five heaters and the chamber heater, the chamber 32 to 50 °C on the heat
+  model, SFTP upload and download, Restart from both screens
+  through an iBoot-G2, the delete switch on and off, a print start with
+  the first head warming to 210 C in its dock, and the bed wait on two print
+  starts of a single-colour Benchy. 24/12/2026: the new head holding its
+  2 mm lift after an in-print tool change of a two-colour Benchy with a
+  prime tower.)*
 
 - **R15: filament sync with OrcaSlicer and slicers built on it.** The
   slicer's sync button (top right of the Filament box) now reads each head's

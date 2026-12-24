@@ -385,3 +385,58 @@ def test_module_defaults_match_the_shipped_settings():
     src = MODULE.read_text(encoding="utf-8")
     assert "'board_min_speed', .30" in src
     assert "config.get('board_steps', '45:0.25')" in src
+
+
+def test_chamber_heater_target_runs_the_loop_fan_at_0_3_as_stock():
+    # Stock app couples the chamber heater to chamber_heat_fan 0.9 AND
+    # chamber_loop_fan 0.3 (docs/notes/25, 47). Jason 23/12: "add loop fan
+    # at .3". The filter exhaust (cool) stays off.
+    printer, fans, _, _ = _printer(chamber=40., target=50., board=47.)
+    fans._update(100.)
+    assert _speed(printer, "chamber_heat_fan") == pytest.approx(.9)
+    assert _speed(printer, "chamber_loop_fan") == pytest.approx(.3)
+    assert _speed(printer, "chamber_cool_fan") == 0.
+
+
+def test_loop_fan_back_off_when_the_chamber_heater_target_clears():
+    printer, fans, _, _ = _printer(chamber=30., target=50., board=47.)
+    fans._update(100.)
+    assert _speed(printer, "chamber_loop_fan") == pytest.approx(.3)
+    printer.objects["heater_generic chamber_heater"].target = 0.
+    fans._update(102.)
+    assert _speed(printer, "chamber_loop_fan") == 0.
+
+
+def test_cooling_exhaust_above_0_3_wins_over_the_heater_loop_speed():
+    printer, fans, _, _ = _printer(chamber=45., target=40., board=47.)
+    fans._update(100.)
+    assert _speed(printer, "chamber_loop_fan") == pytest.approx(1.)
+
+
+# Stock firmware keeps chamber_fan (PE11) off while the chamber heats: any
+# M141/M191 S>0 in the file forces "M106 P3 S0" and drops later P3 lines
+# ("the chamber fan would fight the heater", stock virtual_sdcard.py).
+# Proven on the printer 23/12/2026: with it off the chamber went 31.5 -> 50 C
+# in 7 min 26 s; with it running, +4.6 C in the first 3 min against +9.6 C.
+def test_chamber_fan_off_while_the_chamber_heater_has_a_target():
+    printer, fans, _, _ = _printer(chamber=40., target=50., board=57.)
+    fans._update(100.)
+    assert _speed(printer, "chamber_fan") == 0.
+
+
+def test_chamber_fan_back_on_board_temperature_when_the_target_clears():
+    printer, fans, _, _ = _printer(chamber=40., target=50., board=57.)
+    fans._update(100.)
+    assert _speed(printer, "chamber_fan") == 0.
+    printer.objects["heater_generic chamber_heater"].target = 0.
+    fans._update(102.)
+    assert _speed(printer, "chamber_fan") == pytest.approx(
+        m.board_speed(57., 50., 50., .30, [(45., .25)]))
+
+
+def test_chamber_fan_runs_on_a_creator5_given_a_file_chamber_temperature():
+    # No heater on the plain Creator 5: nothing to protect, the fan stays on.
+    printer, fans, gcode, _ = _printer(pro=False, chamber=40., board=57.)
+    gcode.commands["FF_FANS"](_Gcmd({"CHAMBER_TARGET": "50"}))
+    fans._update(100.)
+    assert _speed(printer, "chamber_fan") > 0.

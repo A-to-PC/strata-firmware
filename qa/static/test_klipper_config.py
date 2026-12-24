@@ -154,6 +154,11 @@ def _parse_params(line, cmd):
     return {k.upper(): v for k, v in (a.split("=", 1) for a in lex)}
 
 
+# The bed's max_temp on the Creator 5 / 5 Pro (stock printer.cfg, read back
+# from the printer 23/12/2026).
+BED_MAX_TEMP = 130.0
+
+
 def _run(model, command, has_heater, extra=None):
     """Expand `command` until only non-macro commands remain, as klippy would.
 
@@ -177,6 +182,8 @@ def _run(model, command, has_heater, extra=None):
     if has_heater:
         printer["heater_generic chamber_heater"] = {
             "temperature": 25.0, "target": 0.0}
+    printer["print_stats"] = {"state": "standby"}
+    printer["configfile"] = {"settings": {"heater_bed": {"max_temp": BED_MAX_TEMP}}}
     printer.update(extra or {})
 
     env = jinja2.Environment("{%", "%}", "{", "}")
@@ -215,7 +222,7 @@ def test_setting_a_chamber_target_hands_it_to_the_fans_first():
     """ff_fans holds the chamber at the file's temperature (Jason, 19/12/2026);
     the old 0.3 loop-fan coupling is gone, ff_fans owns that fan now."""
     out, _ = _run("Creator5Pro", "M141 S60", has_heater=True)
-    assert out == [
+    assert out[:2] == [
         "FF_FANS CHAMBER_TARGET=60.0",
         "SET_HEATER_TEMPERATURE_BASE HEATER=chamber_heater TARGET=60.0",
     ], out
@@ -234,6 +241,76 @@ def test_m191_waits_below_the_target_by_the_band():
     out, _ = _run("Creator5Pro", "M191 S60", has_heater=True)
     assert 'TEMPERATURE_WAIT SENSOR="heater_generic chamber_heater" ' \
            "MINIMUM=58.0" in out, out
+
+
+# Stock heaters.py: a chamber target over 25 C sets SET_IDLE_TIMEOUT 3000, and
+# once the chamber is within 0.5 C of it, back to 600. Without it a chamber
+# heat-up outside a print is cut by the 600 s idle timeout (PID run 1,
+# 23/12/2026). During a print the print owns the idle timeout, so the chamber
+# leaves it alone.
+def test_a_chamber_target_outside_a_print_raises_the_idle_timeout_as_stock():
+    out, _ = _run("Creator5Pro", "M141 S50", has_heater=True)
+    assert "SET_IDLE_TIMEOUT TIMEOUT=3000" in out, out
+    assert "SET_GCODE_VARIABLE MACRO=_FF_CHAMBER VARIABLE=idle_raised " \
+           "VALUE=True" in out, out
+    assert "UPDATE_DELAYED_GCODE ID=_ff_chamber_idle DURATION=2" in out, out
+
+
+@pytest.mark.parametrize("state", ["printing", "paused"])
+def test_a_chamber_target_during_a_print_leaves_the_idle_timeout(state):
+    out, _ = _run("Creator5Pro", "M191 S50", has_heater=True,
+                  extra={"print_stats": {"state": state}})
+    assert not any(ln.startswith("SET_IDLE_TIMEOUT") for ln in out), out
+
+
+def test_clearing_the_chamber_puts_the_idle_timeout_back_to_600():
+    raised = {"gcode_macro _FF_CHAMBER": dict(
+        wait_band=2.0, idle_heating=3000, idle_back=600, idle_raised=True)}
+    out, _ = _run("Creator5Pro", "M141 S0", has_heater=True, extra=raised)
+    assert "SET_IDLE_TIMEOUT TIMEOUT=600" in out, out
+    out, _ = _run("Creator5Pro", "M141 S0", has_heater=True)
+    assert not any(ln.startswith("SET_IDLE_TIMEOUT") for ln in out), out
+
+
+def test_no_idle_timeout_change_on_a_model_without_a_chamber_heater():
+    out, _ = _run("Creator5", "M141 S50", has_heater=False)
+    assert not any(ln.startswith("SET_IDLE_TIMEOUT") for ln in out), out
+
+
+def _chamber_idle_watch(temp, target, state="standby", raised=True):
+    cp = _parse("Creator5Pro")
+    env = jinja2.Environment("{%", "%}", "{", "}")
+    printer = {
+        "gcode_macro _FF_CHAMBER": dict(wait_band=2.0, idle_heating=3000,
+                                        idle_back=600, idle_raised=raised),
+        "heater_generic chamber_heater": {"temperature": temp,
+                                          "target": target},
+        "print_stats": {"state": state}}
+    rendered = env.from_string(
+        cp.get("delayed_gcode _ff_chamber_idle", "gcode")).render(
+        printer=printer)
+    return [ln.strip() for ln in rendered.splitlines() if ln.strip()]
+
+
+def test_the_chamber_idle_watch_keeps_checking_while_heating():
+    assert _chamber_idle_watch(40., 50.) == [
+        "UPDATE_DELAYED_GCODE ID=_ff_chamber_idle DURATION=2"]
+
+
+@pytest.mark.parametrize("temp,target", [(49.6, 50.), (40., 0.)])
+def test_the_chamber_idle_watch_puts_600_back_at_target(temp, target):
+    assert _chamber_idle_watch(temp, target) == [
+        "SET_IDLE_TIMEOUT TIMEOUT=600",
+        "SET_GCODE_VARIABLE MACRO=_FF_CHAMBER VARIABLE=idle_raised VALUE=False"]
+
+
+def test_the_chamber_idle_watch_hands_over_to_a_print():
+    assert _chamber_idle_watch(40., 50., state="printing") == [
+        "SET_GCODE_VARIABLE MACRO=_FF_CHAMBER VARIABLE=idle_raised VALUE=False"]
+
+
+def test_the_chamber_idle_watch_does_nothing_when_not_raised():
+    assert _chamber_idle_watch(40., 50., raised=False) == []
 
 
 @pytest.mark.parametrize("command", ["M141 S0", "M191 S0", "M141"])
@@ -276,13 +353,24 @@ def test_dc24v_rail_follows_every_hotend(model):
     section = "heater_fan dc24v_ctl"
     assert cp.has_section(section), "%s has no [%s]" % (model, section)
     assert cp.get(section, "pin").strip() == "eheaterboard:PA3"
-    assert cp.get(section, "heater").replace(" ", "") == \
-        "extruder,extruder1,extruder2,extruder3"
+    # The Pro ties the rail to its chamber heater too, as the stock app does
+    # (heatManager forces it on while the chamber heats); R16, 23/12/2026.
+    want = "extruder,extruder1,extruder2,extruder3"
+    if HAS_HEATER[model]:
+        want += ",chamber_heater"
+    assert cp.get(section, "heater").replace(" ", "") == want
     assert cp.getfloat(section, "heater_temp") == 50.0
     assert cp.getfloat(section, "fan_speed") == 1.0
     assert cp.getfloat(section, "shutdown_speed") == 0.0
     assert cp.getfloat(section, "kick_start_time") == 0.0
     assert not cp.has_section("output_pin DC24V_CTL")
+
+
+def test_the_pro_chamber_heater_runs_at_full_power():
+    """Stock caps the element at 0.8. R16 runs it at 1.0 (Jason, 23/12/2026):
+    the chamber MPC was calibrated and proven at 1.0, 32 -> 50 C in 7 min 36 s."""
+    cp = _parse("Creator5Pro")
+    assert cp.getfloat("heater_generic chamber_heater", "max_power") == 1.0
 
 
 @pytest.mark.parametrize("model", MODELS)
@@ -441,7 +529,7 @@ def _start_print(params, maps=None, afc=True, prime=None):
     cp = _parse("Creator5Pro")
     lanes = _afc_lanes(cp)
     assert lanes, "ff-afc.cfg declares no [AFC_extruder] lanes"
-    printer = {}
+    printer = {"configfile": {"settings": {"heater_bed": {"max_temp": BED_MAX_TEMP}}}}
     if prime is not None:
         printer["gcode_macro _FF_FILAMENT"] = dict(
             _render_vars(cp, "_FF_FILAMENT"), initial_purge=prime)
@@ -533,6 +621,17 @@ def test_afc_lane_n_is_head_n():
         assert cp.get(sec, "extruder_name").strip() == want, sec
         assert cp.get(sec, "map").strip() == "T%d" % n, sec
         assert cp.get(sec, "u1_park_detector_name").strip() == "T%d" % n, sec
+
+
+def test_afc_lifts_the_head_over_the_parts_on_the_way_back():
+    """With z_hop 0 the new head came back from its dock at print height and
+    mowed through the parts on its way to the prime tower (two-colour Benchy,
+    23/12/2026: the black Benchy and the tower knocked off). AFC lifts this
+    far before the old head leaves and lowers only over the target (Jason:
+    2 mm)."""
+    for model in MODELS:
+        cp = _parse(model)
+        assert cp.getfloat("AFC", "z_hop") == 2.0, model
 
 
 def _afc_material_temps(cp):
@@ -679,7 +778,7 @@ def test_the_bed_starts_heating_before_the_first_homing(model):
     out = _commands(out)
 
     # ff-legacy.cfg's G28 wrapper docks a mounted tool and calls G28.1.
-    assert out.index("M140 S60.0") < out.index("G28.1")
+    assert out.index("M140 S62.0") < out.index("G28.1")
 
 
 @pytest.mark.parametrize("model", MODELS)
@@ -704,7 +803,8 @@ def test_a_deferred_start_leaves_the_mesh_and_the_grab_to_the_file(model):
                   has_heater=model == "Creator5Pro", extra=_idle_file())
     out = _commands(out)
 
-    assert "M190 S60.0" in out
+    assert "TEMPERATURE_WAIT SENSOR=heater_bed MINIMUM=60.0" in out
+    assert "M190 S60.0" not in out
     for left_to_the_file in ("G28.1 Z", "T2", "BED_MESH_PROFILE LOAD=MESH_DATA",
                              "BED_MESH_CALIBRATE", "G1 Z10 F1200"):
         assert left_to_the_file not in out
@@ -1358,12 +1458,42 @@ def test_prime_is_one_purge_after_the_mesh_and_the_one_pickup():
     lines = _start({}, prime=1)
     prime = _line(lines, "_FF_START_PRIME")
     assert prime == "_FF_START_PRIME TEMP=220.0"
-    order = [lines.index("M190 S60.0"),
+    order = [lines.index("TEMPERATURE_WAIT SENSOR=heater_bed MINIMUM=60.0"),
              lines.index("BED_MESH_PROFILE LOAD=MESH_DATA"),
              lines.index("T0"),
              lines.index(prime),
              lines.index(_line(lines, "TOOLCHANGE_SET_PRINT_OFFSET"))]
     assert order == sorted(order), lines
+
+
+def test_the_bed_is_at_its_full_target_before_levelling():
+    # Jason, 23/12/2026: "put a pause just before lvling until target bed temp
+    # is reached"; then "heat nozzle and bed+2 on the way up, lvl waits for bed
+    # temp, then continues". The bed heats aimed 2 C over the print
+    # temperature from before the homing (no wait before the bed rises), the
+    # levelling waits for the print temperature, then the target goes back.
+    # No M190: it lets go 5 C early (FlashForge's PID_SETTLE_DELTA 5).
+    for level, mesh in ((1, "BED_MESH_CALIBRATE"),
+                        (0, "BED_MESH_PROFILE LOAD=MESH_DATA")):
+        lines = _start({"LEVEL": str(level)})
+        wait = "TEMPERATURE_WAIT SENSOR=heater_bed MINIMUM=60.0"
+        order = [lines.index("M140 S62.0"), lines.index("G28 NOPARK=1"),
+                 lines.index(wait), lines.index("M140 S60.0"),
+                 lines.index(mesh)]
+        assert order == sorted(order), lines
+        assert not any(ln.startswith("M190") for ln in lines), lines
+
+
+def test_the_bed_plus_two_never_asks_past_the_beds_max_temp():
+    lines = _start({"BED": "129"})
+    assert "M140 S130.0" in lines, lines
+    assert "TEMPERATURE_WAIT SENSOR=heater_bed MINIMUM=129.0" in lines, lines
+
+
+def test_no_bed_wait_when_the_bed_is_not_heated():
+    lines = _start({"BED": "0"})
+    assert not any(ln.startswith("TEMPERATURE_WAIT SENSOR=heater_bed")
+                   for ln in lines), lines
 
 
 def test_the_start_prime_purges_with_the_mounted_head_and_keeps_it():
@@ -1470,7 +1600,7 @@ def test_the_first_head_warms_in_its_dock_before_the_home():
     lines, _ = _start_print({"TOOL": "1", "TOOLS": "1:230", "NOZZLE": "230",
                              "BED": "60"})
     warm = lines.index("M104 S230.0 T1")          # first-layer temperature
-    assert lines.index("M140 S60.0") < warm < lines.index("G28 NOPARK=1")
+    assert lines.index("M140 S62.0") < warm < lines.index("G28 NOPARK=1")
     assert lines.index("G28 NOPARK=1") < lines.index("T1")
     assert "M104 S170.0 T1" not in lines
 

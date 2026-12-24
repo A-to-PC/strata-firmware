@@ -488,10 +488,14 @@ def test_ff_mpc_cfg_has_every_heater():
                         "ff_mpc heater_bed"]
 
 
-def test_shipped_wattages_are_the_placeholders():
+def test_shipped_heaters_are_52w_hotends_2_5_and_a_350w_bed():
+    """Hotends 52 W (metered heater, 23/12/2026) and filament heat 2.5 J/gK
+    (PLA+ purge held on T0 and T1); bed 350 W (Jason's call, 23/12/2026)."""
     text, _ = _sections()
-    assert text.count("heater_power: 50") == 4
-    assert text.count("heater_power: 300") == 1
+    assert text.count("heater_power: 52") == 4
+    assert text.count("filament_heat_capacity: 2.5") == 4
+    assert text.count("heater_power: 350") == 1
+    assert "heater_power: 300" not in text
 
 
 def test_shipped_config_holds_no_calibrated_values():
@@ -541,3 +545,21 @@ def test_calibrate_is_refused_during_a_print(state):
     printer, _, gcode, _ = _setup({})
     printer.objects["print_stats"] = _State(state)
     assert "a print is running" in _calibrate(printer, gcode)
+
+
+PRO_CHAMBER = (ROOT / "pkgs" / "klipper-config" / "payload" / "config"
+               / "chamber" / "Creator5Pro.cfg")
+C5_CHAMBER = PRO_CHAMBER.with_name("Creator5.cfg")
+
+
+def test_pro_chamber_heater_is_on_mpc_and_the_c5_has_none():
+    """Chamber heater on MPC too (R16, Jason 23/12/2026). Pro file only: the
+    Creator 5 has no chamber heater, so a section in ff-mpc.cfg would stop
+    Klipper there. No part fan and no air sensor: the chamber IS the air."""
+    pro = PRO_CHAMBER.read_text(encoding="utf-8")
+    secs = re.findall(r"^\[ff_mpc [^\]]+\]", pro, re.M)
+    assert secs == ["[ff_mpc chamber_heater]"]
+    body = pro.split("[ff_mpc chamber_heater]", 1)[1].split("\n[", 1)[0]
+    assert re.search(r"^heater_power:\s*\d", body, re.M)
+    assert "cooling_fan" not in body and "ambient_sensor" not in body
+    assert "ff_mpc" not in C5_CHAMBER.read_text(encoding="utf-8")

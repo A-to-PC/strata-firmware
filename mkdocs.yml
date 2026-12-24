@@ -78,6 +78,7 @@ nav:
       - Filament and spools: filament-and-spools.md
       - Filament sync with your slicer: slicer-filament-sync.md
       - Watching prints with Obico: obico.md
+      - AI print check: ai-check.md
       - Network power switch: network-power.md
       - Copying files with SFTP: sftp.md
       - Calibration:

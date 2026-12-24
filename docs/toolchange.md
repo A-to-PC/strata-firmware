@@ -300,6 +300,23 @@ the original parameters pass through. Which head: `variable_shaper_tool`
 in `[gcode_macro _FF_SHAPER_PREP]` (default T0). The tool stays mounted
 afterwards; `TOOLCHANGE_PARK` docks it.
 
+## Recovering a head that will not pick up
+
+`RECOVER_TOOL TOOL=<n>` is a plain macro, so it shows in HelixScreen's Macros
+panel; it runs `FF_TOOL_RECOVER T=<n>`. With no print running and no head on
+the carriage, it homes the printer first if it is not homed (`G28 NOPARK=1`),
+goes to the head's dock lane and
+creeps in from 9 mm out in 0.25 mm steps, waiting for each. If the dock
+sensor stops reading the head, the carriage pushed it instead of seating:
+it backs off, turns the shared filament drive 0.05 mm
+(`FORCE_MOVE STEPPER=extruder`) and creeps again, up to 24 passes. Seated
+with the grab sensor pressed, it runs `FF_MOTOR_RELEASE`; an unlock that
+misses the open switch is followed by a back-off, a re-seat and another
+unlock, three in all, then error E0135+n. Last it withdraws to `x_safe` and
+runs one `SELECT_TOOL` and `TOOLCHANGE_PARK` to prove the head. The normal
+pickup retry only re-homes X and Y and never re-references the lock gear,
+which is why this exists.
+
 ## Roadmap
 
 Fool-proofing, in rough priority order:
@@ -340,23 +357,34 @@ We keep no commanded tool state, so `detected_tool*` always equals `tool*`:
 both are derived from the dock and grab sensors.
 
 No position is put back after a change: AFC saves the toolhead position
-before every change it drives and restores it after. Before that restore the
+before every change it drives and restores the gcode state after it (the
+head itself stays lifted, see `z_hop` below). Before that restore the
 head waits at the dock exit until it is within 2 °C of the target the file set
 (`_FF_AFC_SELECT`), so it never heats above the part; a head with no target
 does not wait.
 
-The trip back can be made gentler on the part, all off as shipped:
+The trip back is gentler on the part. The lift ships at 2 mm; the retract
+settings are off as shipped:
 
 - `[AFC] z_hop` lifts the old head that far before it leaves the print for its
-  dock, and AFC brings the new head back at that height and lowers it only
-  over the target.
+  dock, and the new head stays that high after the change: `ff_toolchange`
+  aims AFC's restore at where the head already stands, at the saved height
+  plus `z_hop`, so AFC puts back the saved gcode state without moving back to
+  where the old head stopped or lowering there. The slicer's own travel then
+  crosses the print at that height, and the slicer's own Z move lowers the
+  head over where it prints next, model or prime tower. Before this, the new
+  head dropped to print height where the old one stopped and crossed to the
+  tower at that height, knocking parts and the tower off the bed. A restore
+  outside a tool change (pause, resume, error recovery) is AFC's own and
+  goes back to the saved spot. Strata ships 2 mm; set it at the end of your
+  `printer.cfg` to change it, 0 turns it off.
 - `[ff_toolchange] dock_retract` pulls that much filament back while the new
   head is still seated in its dock, before it is drawn out, so a hot nozzle
   does not drag an ooze string. A head below the minimum extrusion temperature
   is not retracted, and nothing is retracted for a change AFC will not move
   back from (a `SELECT_TOOL` outside a print, for example).
-- `dock_unretract` pushes back at most that much once AFC has put the head
-  back over the print. Setting it below the retract is deliberate: the
+- `dock_unretract` pushes back at most that much once AFC's restore has
+  finished, before the slicer's travel. Setting it below the retract is deliberate: the
   slicer's own extrusion supplies the rest while moving, instead of a blob from
   a stationary prime.
 

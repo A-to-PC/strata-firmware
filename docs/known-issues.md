@@ -117,6 +117,20 @@ Repeat the second and third lines until `manual_stepper gear_stepper` reads
 with `UPDATE_DELAYED_GCODE ID=LOW_VREF DURATION=1`, and toolchanges work
 again immediately.
 
+**Recovery: one head will not pick up after a crash.** If one head keeps
+failing its pickup (E0051-E0054) after a crash, or after you pulled a blob
+off it, its lock gear may have lost its open position. The firmware's own
+retry re-homes X and Y, which cannot fix that. Cancel the print, then press
+**RECOVER_TOOL** in the touchscreen's Macros panel and give it the head's
+number, 0 to 3 (or type `RECOVER_TOOL TOOL=<n>` in the console). It creeps
+onto the head slowly, turning the drive shaft a little if the head gets
+pushed instead of seating, resets the lock with the head seated (up to three
+tries), then picks the head up and docks it once to prove it. It will not
+run during a print or with a head on the carriage. The same steps by hand
+brought T0 back on 23 Dec 2026, and the macro ran on T0 from the console the
+same night (homed, seated first pass, lock reset on the first unlock, picked
+up and docked) and from the touchscreen button.
+
 ## Clock shows UTC whatever timezone is picked
 
 **Status: fixed in 1.0.1 -- confirmed on the clock face itself, 15 Dec

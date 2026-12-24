@@ -1,7 +1,9 @@
 """The trip back to the print after a tool change, under AFC.
 
-AFC owns the move back ([AFC] z_hop lifts and travels high; restore_pos puts
-the head back). ff_toolchange adds the in-dock retract: the new head pulls
+AFC owns the move back ([AFC] z_hop lifts; restore_pos puts the gcode state
+back). During a tool change ff_toolchange aims that restore at where the head
+already stands, at the hop height, so the slicer's own travel and Z move take
+it down over the next start. ff_toolchange also adds the in-dock retract: the new head pulls
 filament back while still seated, and gives part of it back right after
 AFC's restore_pos. These run the real _retract_in_dock, _hook_afc_restore,
 _unretract_at_target and _toolchange against a stand-in AFC; the dock
@@ -40,15 +42,24 @@ class Extruder:
 
 
 class FakeAFC:
-    """The two flags and the one method ff_toolchange relies on."""
+    """The flags, the saved position and the one method ff_toolchange
+    relies on. restore_pos records where AFC was told to come back to."""
 
     def __init__(self, log):
         self.log = log
         self.in_toolchange = True
         self.position_saved = True
         self.fail = False
+        self.z_hop = 2.
+        # Where the old head left the print: X, Y, Z, E.
+        self.last_gcode_position = [232.153, 125.822, 0.65, 1234.5]
+        # Where the new head is when AFC moves back: out of the dock lane.
+        self.gcode_move = SimpleNamespace(
+            last_position=[40.0, 300.0, 2.65, 1200.0])
+        self.restored_to = None
 
     def restore_pos(self, move_z_first=True):
+        self.restored_to = (list(self.last_gcode_position), self.z_hop)
         if self.fail:
             raise CommandError("restore failed")
         self.log.append("AFC restore_pos")
@@ -127,14 +138,55 @@ def test_a_change_retracts_in_the_dock_and_gives_back_after_afcs_restore(travel)
     assert tc.pending_unretract == 0.
 
 
-def test_nothing_set_leaves_the_change_and_afc_untouched(travel):
+def test_with_no_retract_the_change_sends_nothing_extra(travel):
     tc, gcmd = travel
     tc.dock_retract = tc.dock_unretract = 0.
-    original = tc.afc.restore_pos
 
     assert afc_change(tc, gcmd) == [
         "release T0", "lock T2", "withdraw T2", "AFC restore_pos"]
-    assert tc.afc.restore_pos == original
+
+
+def test_a_change_comes_back_high_where_the_head_is_not_to_the_old_spot(travel):
+    """Jason 24/12/2026: the hop has to last from the end of one layer to
+    the start of the next. AFC is aimed at the head's own X/Y at the saved
+    Z plus z_hop, with its z_hop zeroed so the lift is not doubled; the
+    saved E goes back unchanged. The slicer's next travel and Z move do the
+    rest."""
+    tc, gcmd = travel
+    tc.dock_retract = tc.dock_unretract = 0.
+
+    afc_change(tc, gcmd)
+
+    target, z_hop = tc.afc.restored_to
+    assert target == [40.0, 300.0, 2.65, 1234.5]
+    assert z_hop == 0.
+    # Put back for the next change and for a pause/resume.
+    assert tc.afc.last_gcode_position == [232.153, 125.822, 0.65, 1234.5]
+    assert tc.afc.z_hop == 2.
+
+
+def test_a_restore_outside_a_change_is_afcs_own(travel):
+    """Pause/resume and error recovery go back to the saved spot, as AFC
+    does it."""
+    tc, gcmd = travel
+    tc._hook_afc_restore()
+    tc.afc.in_toolchange = False
+
+    tc.afc.restore_pos()
+
+    assert tc.afc.restored_to == ([232.153, 125.822, 0.65, 1234.5], 2.)
+
+
+def test_a_failed_high_restore_still_puts_afcs_values_back(travel):
+    tc, gcmd = travel
+    tc._hook_afc_restore()
+    tc.afc.fail = True
+
+    with pytest.raises(CommandError):
+        tc.afc.restore_pos()
+
+    assert tc.afc.last_gcode_position == [232.153, 125.822, 0.65, 1234.5]
+    assert tc.afc.z_hop == 2.
 
 
 def test_no_retract_for_a_change_afc_will_not_move_back_from(travel):

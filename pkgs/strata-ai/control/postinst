@@ -1,0 +1,19 @@
+#!/bin/sh
+# Put what this package just installed into effect.
+#
+# The service: a new servicedir under etc/s6-rc/source means a new compiled
+# database, and s6-rc reads that only at boot. The installer reboots after an
+# install anyway; an `apk upgrade` that adds this package ends, like every
+# package of ours that changes services, with a power cycle.
+set -e
+
+MODDIR=/usr/data/strata
+
+if [ -x "$MODDIR/bin/strata-link-prog.sh" ]; then
+    "$MODDIR/bin/strata-link-prog.sh"
+fi
+if [ -x "$MODDIR/bin/strata-s6-rc-compile.sh" ]; then
+    "$MODDIR/bin/strata-s6-rc-compile.sh"
+fi
+
+exit 0

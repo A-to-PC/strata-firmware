@@ -37,6 +37,19 @@ GRAB_ATTEMPTS = 3
 RELEASE_ATTEMPTS = 3
 RELEASE_RETRIES = 3         # MOTOR_RELEASE sends per attempt (fail on 3rd)
 
+# FF_TOOL_RECOVER: the hand recovery proven on T3 (13/12/2026) and T0
+# (23/12/2026). Creep onto the head from RECOVER_START mm out, RECOVER_STEP
+# at a time; a head pushed out of its dock means the carriage's drive shaft
+# butts the head's socket, so back off and turn the shaft RECOVER_NUDGE mm.
+RECOVER_START = 9.0             # mm short of dock_x where the creep starts
+RECOVER_STEP = 0.25             # mm per creep step
+RECOVER_CREEP_FEED = 360        # mm/min, the creep
+RECOVER_MOVE_FEED = 3000        # mm/min, back off / withdraw
+RECOVER_NUDGE = 0.05            # mm of filament drive turned per retry
+RECOVER_PASSES = 24             # seat attempts before giving up
+RECOVER_UNLOCKS = 3             # seat + unlock rounds (stock re-sends 3)
+RECOVER_SHAFT_STEPPER = 'extruder'  # one drive motor serves all four heads
+
 # Firmware error codes. Per-tool families report E<base + tool>; both grab
 # and release map through the LANG_SRC table built at 0x689838.
 ERR_NOT_IN_DOCK_BASE = 127      # E0127+t  tool not detected in its dock (grab)
@@ -474,6 +487,9 @@ class FFToolchange:
         self.gcode.register_command(
             'FF_RUNOUT_DISARM', self.cmd_FF_RUNOUT_DISARM,
             desc=self.cmd_FF_RUNOUT_DISARM_help)
+        self.gcode.register_command(
+            'FF_TOOL_RECOVER', self.cmd_FF_TOOL_RECOVER,
+            desc=self.cmd_FF_TOOL_RECOVER_help)
 
         self.printer.register_event_handler('klippy:connect',
                                             self._handle_connect)
@@ -1618,17 +1634,23 @@ class FFToolchange:
                 and getattr(afc, 'position_saved', False))
 
     def _hook_afc_restore(self):
-        """Give the in-dock retract back right after AFC's restore_pos.
+        """Keep the hop through the trip back, then give the in-dock
+        retract back, around AFC's restore_pos.
 
-        AFC moves the head back over the print at the end of CHANGE_TOOL and
-        offers no macro after that move, so its bound method is wrapped on
-        the instance. Without AFC, or with dock_retract 0, nothing is
-        wrapped and nothing changes."""
+        AFC ends CHANGE_TOOL with restore_pos, which goes back to where the
+        old head left the print and lowers to print height there; the
+        slicer's travel to the next start (model or prime tower) then runs
+        at the slicer's own small lift and mows through the parts. During a
+        tool change the head instead stays at the saved height plus AFC's
+        z_hop: the slicer's travel crosses the print that high and the
+        slicer's own Z move lowers the head over the target (Jason,
+        24/12/2026: "it needs to lower bed end of layer to start of layer,
+        not half of it"). A restore outside a tool change (pause, resume,
+        error recovery) is AFC's own, unchanged. AFC offers no macro after
+        restore_pos, so its bound method is wrapped on the instance.
+        Without AFC nothing is wrapped."""
         afc = self.printer.lookup_object('AFC', None)
-        # Also wrapped to time the trip back to the print (log_timing); the
-        # wrapper sends nothing more for that.
-        if afc is None or (self.dock_retract <= 0.
-                           and not getattr(self, 'log_timing', False)):
+        if afc is None:
             return
         original = getattr(afc, 'restore_pos', None)
         if original is None or getattr(original, '_ff_dock_unretract', False):
@@ -1636,7 +1658,11 @@ class FFToolchange:
 
         def restore_pos(*args, **kwargs):
             try:
-                result = original(*args, **kwargs)
+                if self._afc_will_restore():
+                    result = self._afc_restore_high(afc, original,
+                                                    *args, **kwargs)
+                else:
+                    result = original(*args, **kwargs)
             except Exception:
                 # The head is not where the filament was owed; drop it.
                 self.pending_unretract = 0.
@@ -1647,6 +1673,30 @@ class FFToolchange:
             return result
         restore_pos._ff_dock_unretract = True
         afc.restore_pos = restore_pos
+
+    @staticmethod
+    def _afc_restore_high(afc, original, *args, **kwargs):
+        """AFC's own restore_pos, aimed at where the head already stands, at
+        the saved height plus AFC's z_hop.
+
+        AFC still restores the saved gcode state (offsets, coordinate modes,
+        speed, speed factor, extrude factor, E); only its moves change: its
+        lift goes to the hop height, and its move back and its lowering end
+        where the head already is. z_hop is zeroed for the call so the lift
+        is not added twice. Both values are put back afterwards."""
+        saved = list(afc.last_gcode_position)
+        z_hop = afc.z_hop
+        here = afc.gcode_move.last_position
+        target = list(saved)
+        target[0], target[1] = here[0], here[1]
+        target[2] = saved[2] + z_hop
+        afc.last_gcode_position = target
+        afc.z_hop = 0.
+        try:
+            return original(*args, **kwargs)
+        finally:
+            afc.last_gcode_position = saved
+            afc.z_hop = z_hop
 
     def _retract_in_dock(self, tool):
         """Retract the newly locked head before it leaves its dock.
@@ -2610,6 +2660,125 @@ class FFToolchange:
             raise gcmd.error(str(err))
         finally:
             self.changing = was_changing
+
+    cmd_FF_TOOL_RECOVER_help = ("Recover a head that will not pick up:"
+                                " seat on it slowly, reset the lock, then"
+                                " pick it up and dock it (T=<n>)")
+
+    def cmd_FF_TOOL_RECOVER(self, gcmd):
+        """A head that keeps failing its pickup (E0051, grab sensor not
+        pressed) after a crash or a blob pulled off it: on 23/12/2026 T0's
+        lock gear had lost its open position -- the unlock ran its full
+        travel without reaching the open switch, and the firmware's own
+        retry (re-home X Y) never touches the gear. The hand recovery that
+        fixed it, and T3 on 13/12/2026: seat on the head dead slow (pushed
+        out of its dock = the drive shaft butts its socket: back off, turn
+        the shaft a little, creep again), unlock with the head seated until
+        the open switch triggers (re-seating between unlocks, as on T0),
+        withdraw, then one normal pickup and dock prove it."""
+        tool = self._tool_arg(gcmd)
+        print_stats = self.printer.lookup_object('print_stats', None)
+        if print_stats is not None:
+            state = print_stats.get_status(self.reactor.monotonic())['state']
+            if state in ('printing', 'paused'):
+                raise gcmd.error("FF_TOOL_RECOVER: not during a print (%s)"
+                                 " -- cancel it first" % state)
+        try:
+            self._wait_moves()
+            current, _reason = self._derive_current_tool()
+        except FFToolchangeError as err:
+            raise gcmd.error("FF_TOOL_RECOVER: %s" % err)
+        if current >= 0:
+            raise gcmd.error("FF_TOOL_RECOVER: T%d is on the carriage --"
+                             " dock it first (TOOLCHANGE_PARK)" % current)
+        if not self._in_location(tool):
+            raise gcmd.error("FF_TOOL_RECOVER: T%d is not in its dock" % tool)
+        # Self-homing (Jason 23/12/2026: "yes self home"): after a Klipper
+        # restart nothing is homed, and the proving pickup needs X, Y and Z.
+        # NOPARK like the firmware's other own homes: the bed stays put.
+        homed = self.printer.lookup_object('toolhead').get_status(
+            self.reactor.monotonic())['homed_axes']
+        if not all(axis in homed for axis in 'xyz'):
+            gcmd.respond_info("FF_TOOL_RECOVER: homing first")
+            self._run('G28 NOPARK=1')
+        dock_x, dock_y = self._dock(tool)
+        was_changing = self.changing
+        self.changing = True
+        try:
+            with self._snapshot_motion_state():
+                self._set_tool_frame(None)
+                self._run('G90')
+                self._run('SET_VELOCITY_LIMIT ACCEL=%d' % self.accel_move)
+                self._move_to_dock_y(dock_y)
+                for unlock in range(1, RECOVER_UNLOCKS + 1):
+                    self._recover_seat(gcmd, tool, dock_x)
+                    try:
+                        self._run(self.release_macro)
+                        gcmd.respond_info("FF_TOOL_RECOVER: T%d lock reset"
+                                          " (open switch triggered, unlock %d)"
+                                          % (tool, unlock))
+                        break
+                    except self.printer.command_error:
+                        logging.info("ff_toolchange: recover T%d unlock %d:"
+                                     " open switch not triggered", tool, unlock)
+                        gcmd.respond_info("FF_TOOL_RECOVER: unlock %d did not"
+                                          " reach the open switch, re-seating"
+                                          % unlock)
+                        self._run('G1 X%.4f F%d' % (dock_x - RECOVER_START,
+                                                    RECOVER_MOVE_FEED))
+                else:
+                    raise FFToolchangeError(
+                        "T%d: the lock's open switch never triggered after %d"
+                        " unlocks (firmware error E%04d)"
+                        % (tool, RECOVER_UNLOCKS,
+                           ERR_RELEASE_FAILED_BASE + tool))
+                self._run('G1 X%.3f F%d' % (self.x_safe, RECOVER_MOVE_FEED))
+                self._wait_moves()
+        except FFToolchangeError as err:
+            raise gcmd.error("FF_TOOL_RECOVER: %s" % err)
+        finally:
+            self.changing = was_changing
+        gcmd.respond_info("FF_TOOL_RECOVER: testing a pickup and dock of T%d"
+                          % tool)
+        self._run('SELECT_TOOL T=%d' % tool)
+        self._run('TOOLCHANGE_PARK')
+        gcmd.respond_info("FF_TOOL_RECOVER: T%d recovered, picked up and"
+                          " docked" % tool)
+
+    def _recover_seat(self, gcmd, tool, dock_x):
+        """Creep onto `tool` until the carriage is at dock_x with the head
+        undisturbed in its dock and the grab sensor pressed."""
+        start = dock_x - RECOVER_START
+        for attempt in range(1, RECOVER_PASSES + 1):
+            self._run('G1 X%.4f F%d' % (start, RECOVER_MOVE_FEED))
+            x = start
+            pushed = False
+            while x < dock_x - 1e-6:
+                x = min(x + RECOVER_STEP, dock_x)
+                self._run('G1 X%.4f F%d' % (x, RECOVER_CREEP_FEED))
+                self._wait_moves()
+                if not self._in_location(tool):
+                    pushed = True
+                    break
+            if not pushed:
+                if not self._grab_sensor():
+                    self._run('G1 X%.4f F%d' % (start, RECOVER_MOVE_FEED))
+                    raise FFToolchangeError(
+                        "seated on T%d but the grab sensor is not pressed --"
+                        " look at the carriage and the head" % tool)
+                gcmd.respond_info("FF_TOOL_RECOVER: seated on T%d (pass %d)"
+                                  % (tool, attempt))
+                return
+            gcmd.respond_info("FF_TOOL_RECOVER: T%d pushed at X%.2f, backing"
+                              " off and turning the drive shaft" % (tool, x))
+            self._run('G1 X%.4f F%d' % (start, RECOVER_MOVE_FEED))
+            self._wait_moves()
+            self._run('FORCE_MOVE STEPPER=%s DISTANCE=%.3f VELOCITY=2'
+                      % (RECOVER_SHAFT_STEPPER, RECOVER_NUDGE))
+        self._run('G1 X%.4f F%d' % (start, RECOVER_MOVE_FEED))
+        raise FFToolchangeError("could not seat on T%d in %d passes --"
+                                " something is in the way"
+                                % (tool, RECOVER_PASSES))
 
     def print_offset_ready(self, tool=None):
         """Can TOOLCHANGE_SET_PRINT_OFFSET succeed? Needs station_z and

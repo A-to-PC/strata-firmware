@@ -29,6 +29,7 @@ with Klipper and a toolchanger-aware web and touchscreen experience.
 | Fluidd | Fluidd on port 81, beside Mainsail, using the same Moonraker and webcam | ✅ Yes |
 | Screen | HelixScreen with tool/material-aware filament controls and persistent settings | ✅ Yes |
 | Obico | Remote watching, notifications and failure detection through obico.io or your own server, linked from the touchscreen ([how](obico.md)) | 🧪 Not yet on hardware‡ |
+| AI print check | Watches the print through the camera on the printer itself and pauses or warns on spaghetti, warping or a loose first layer. Off until you turn it on ([how](ai-check.md)) | 🧪 Not yet on a failed print§§ |
 | SSH | Root access with per-printer first-install password on the USB stick | ✅ Yes |
 | SFTP | Copy files with WinSCP, FileZilla, `scp` or `sftp`, using the SSH login ([how](sftp.md)) | ✅ Yes‡‡ |
 | Custom boot scripts | Persistent, ordered `*.sh` hooks with a separate boot log | ✅ Yes |
@@ -62,6 +63,11 @@ was deleted, a new one kept, and the switch held across restarts. "Never
 printed" means no job in the printer's print history names the file, so a file
 printed before the history began counts as never printed. The touchscreen
 switch was tested on and off.
+
+§§ New. Tested on a Creator 5 Pro: installs, stays off until turned on,
+follows its settings and shows its message on the touchscreen. Not yet used
+on a real failed print. AI model provided by Printer Buddy
+(https://github.com/printer-buddy/printer-buddy).
 
 ¶ New. Tested with a VDS on a Creator 5 Pro: drying start, pause, resume,
 stop and keep dry on each chamber and both together, and a firmware update
