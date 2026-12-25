@@ -316,6 +316,41 @@ def test_run_queues_the_motor_firmware_and_waits_for_the_power_cycle(env):
     assert not any(s.startswith("TEST_RESONANCES") for s in mr.sent)
 
 
+def test_the_step_is_on_the_disk_before_the_switch_off_screen(env, fs, monkeypatch):
+    # Real K3M, 25/12/2026: switched off seconds after RUN, the step was still
+    # waiting in the kernel's write-back (30 s) and the next power-on showed
+    # step 1 again. The saved step must be fsynced before "switch off".
+    events = []
+    tmp = str(env.state) + ".tmp"
+    real_fsync = fs.os.fsync
+
+    def fsync(fd):
+        try:
+            with open(tmp) as fh:
+                events.append(("fsync", json.load(fh).get("stage")))
+        except (OSError, ValueError):
+            events.append(("fsync", None))
+        return real_fsync(fd)
+    monkeypatch.setattr(fs.os, "fsync", fsync)
+    monkeypatch.setattr(fs.os, "sync", lambda: events.append(("sync", None)))
+    wiz, ui, mr, board, off = env(["RUN"], dict(FRESH))
+    real_message = ui.message
+
+    def message(title, lines, status=""):
+        if "OFF AND ON" in " ".join(lines).upper():
+            events.append(("switch-off screen", None))
+        return real_message(title, lines, status)
+    ui.message = message
+    wiz.run()
+    assert off == [True]
+    shown = events.index(("switch-off screen", None))
+    assert ("fsync", "check") in events[:shown]
+    assert ("sync", None) in events[:shown]
+    st = _state(env)
+    assert st["stage"] == "check" and st["continue"] is True
+    assert not (env.state.parent / "first-start.json.tmp").exists()
+
+
 # -- step 2 ---------------------------------------------------------------------
 
 def _flashed(env):

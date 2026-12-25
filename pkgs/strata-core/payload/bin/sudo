@@ -1,0 +1,23 @@
+#!/bin/sh
+# sudo, for Strata. Moonraker's [machine] provider "none" runs the reboot and
+# shutdown buttons (Mainsail, Fluidd, HelixScreen) as `sudo reboot` and
+# `sudo poweroff`, and neither printer has a sudo: the buttons failed with
+# "Error running shell command: 'sudo reboot'" (found on the K3M 25/12/2026,
+# the C5 has none either). Everything of Strata's already runs as root, so this
+# runs the command as it is, as root, and nothing else.
+#
+# sudo's own options are dropped: -S (password on stdin, which is thrown away:
+# nothing reads it), -n, -E, -k, -H. Anything that would change the user (-u,
+# -g, -i, -s) is refused rather than run as root by mistake.
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --) shift; break ;;
+        -S|-n|-E|-k|-H) shift ;;
+        -*) echo "sudo: option $1 is not supported here (Strata runs everything as root)" >&2
+            exit 1 ;;
+        *) break ;;
+    esac
+done
+[ $# -gt 0 ] || { echo "usage: sudo command [args...]" >&2; exit 1; }
+[ "$(id -u)" = 0 ] || { echo "sudo: not root, and there is no real sudo on this printer" >&2; exit 1; }
+exec "$@" </dev/null

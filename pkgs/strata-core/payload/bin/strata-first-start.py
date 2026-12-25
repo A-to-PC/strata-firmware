@@ -514,6 +514,21 @@ class Ui:
 # --------------------------------------------------------------------------
 # The wizard
 
+def sync_dir(path):
+    """fsync the folder holding `path`, so a rename or removal in it is on
+    the disk too."""
+    try:
+        fd = os.open(os.path.dirname(path) or '.', os.O_RDONLY)
+    except OSError:
+        return
+    try:
+        os.fsync(fd)
+    except OSError:
+        pass
+    finally:
+        os.close(fd)
+
+
 class Wizard:
     def __init__(self, ui, moonraker, state_path=STATE,
                  marker_path=BOARD_MARKER, board_fw=None,
@@ -537,10 +552,17 @@ class Wizard:
             return None
 
     def save(self):
+        # On the disk before anything else happens: the owner switches the
+        # printer off seconds after RUN, and the kernel holds unwritten data
+        # for up to 30 s (vm.dirty_expire_centisecs), so a plain write was
+        # lost and the next power-on showed step 1 again (real K3M, 25/12).
         tmp = self.state_path + '.tmp'
         with open(tmp, 'w') as fh:
             json.dump(self.state, fh)
+            fh.flush()
+            os.fsync(fh.fileno())
         os.replace(tmp, self.state_path)
+        sync_dir(self.state_path)
 
     def finish(self, why):
         log('finished: %s' % why)
@@ -548,6 +570,7 @@ class Wizard:
             os.remove(self.state_path)
         except OSError:
             pass
+        sync_dir(self.state_path)
 
     def marker(self):
         try:
@@ -595,6 +618,7 @@ class Wizard:
         return 0
 
     def power_cycle(self, lines):
+        os.sync()       # the state and the log on the disk before "switch off"
         self.ui.message(POWER_CYCLE, lines, self.status_line())
         self.wait_power_off()
 
