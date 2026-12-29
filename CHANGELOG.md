@@ -11,6 +11,25 @@ bullet is one feed push; when this list reaches **five**, cut a release, fold
 these into its versioned entry, and clear this section (see `docs/building.md`,
 "Feed-only fixes and the every-fifth release").
 
+- **R17: the first-start wizard survives a power cut, Restart and Shut down
+  work from the web pages, and dryer buttons for Fluidd and Mainsail.**
+  - **The first-start wizard keeps its place.** It asks you to switch the
+    printer off and on part way through; if the power went off within about
+    30 seconds of that screen, the step it had reached was never written to
+    the disk and it started again from the beginning. The step is now forced
+    to the disk before that screen appears. Found on a Kobra 3 Max install
+    test, which runs the same wizard; a new test fails on the old one.
+  - **Restart and Shut down from Fluidd and Mainsail.** Moonraker runs these
+    through `sudo`, which the printer does not have, so the buttons did
+    nothing. A small stand-in now passes the reboot or shutdown straight on.
+  - **Dryer buttons.** `VDS_DRY_START` (both chambers and the PLA preset
+    unless you say otherwise: `CHAMBER=`, `MATERIAL=`, `TEMP=`, `HOURS=`) and
+    `VDS_DRY_STOP` (both chambers unless `CHAMBER=`) show up as buttons in
+    Fluidd and Mainsail, so the drying box can be started and stopped from
+    another room. They call the existing `VDS_DRY` and `VDS_STOP` commands.
+  - Tested: the dryer buttons load on a Creator 5 Pro and their commands were
+    checked; the wizard fix on a Kobra 3 Max; the restart stand-in by its own
+    tests.
 - **R16: steadier heaters, tool changes that stay clear of the print, SFTP,
   restart through a network power switch, deleting unprinted files, a hot
   nozzle at the start, and an AI print check.**

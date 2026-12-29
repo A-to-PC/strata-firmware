@@ -17,7 +17,7 @@ with Klipper and a toolchanger-aware web and touchscreen experience.
 | Filament | Tool-specific load, unload, purge, cold wipe, material temperatures | ✅ Yes |
 | Runout and clog | Mounted-tool sensors pause prints and support load/resume recovery | ✅ Yes |
 | Power-loss recovery | After a power cut the head is locked and the bed kept warm, then the screen asks to continue; Resume finds where the nozzle really stopped and carries on from there | ✅ Yes§ |
-| Drying box (VDS) | Drying by material on either chamber or both, pause, resume, stop, keep dry, FlashForge's 25 presets (changeable), VDS firmware update | ✅ Yes¶ |
+| Drying box (VDS) | Drying by material on either chamber or both, pause, resume, stop, keep dry, FlashForge's 25 presets (changeable), VDS firmware update, VDS_DRY_START / VDS_DRY_STOP buttons in Fluidd and Mainsail | ✅ Yes¶ |
 | Filament sync to the slicer | OrcaSlicer and slicers built on it read each head's filament type and colour, or colour only (Printer Agent: Moonraker, plus the printer's API key; [how](slicer-filament-sync.md)) | ✅ Yes‖ |
 | Tool mapping | Print any slicer tool number on any head, remembered across restarts ([how](filament-and-spools.md)) | 🧪 Not yet on hardware† |
 | Infinite spool | A named backup head takes over when a spool runs out mid-print | 🧪 Not yet on hardware† |
