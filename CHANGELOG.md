@@ -33,6 +33,11 @@ these into its versioned entry, and clear this section (see `docs/building.md`,
     button in the top bar (and a Lights panel) turns the chamber light on and
     off. Tested on a Creator 5 Pro: the light switched on and off from the
     dashboard, and the dryer controls were used by the owner.
+  - **Check for updates and Install updates in the System panel** (added to
+    R18 on 01/01/2027), next to Restart and Shut down, with the same status
+    line as Settings > Updates. Tested on a Creator 5 Pro: Check for updates
+    polled the feed and reported up to date (the printer's update log shows
+    each check).
   - Tested: static tests for the port choice (what the printer writes, what
     nginx serves, the start-up fallback to Mainsail); the dashboard itself was
     used on a Kobra 3 Max and is installed on a Creator 5 Pro.

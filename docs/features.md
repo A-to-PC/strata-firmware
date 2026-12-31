@@ -27,7 +27,7 @@ with Klipper and a toolchanger-aware web and touchscreen experience.
 | Chamber | Pro heater/light configuration and heater-following fan; heater-free Creator 5 config | ✅ Yes |
 | Mainsail | Mainsail over Moonraker, webcam stream, Klipper API compatibility | ✅ Yes |
 | Fluidd | Fluidd on port 81, beside Mainsail, using the same Moonraker and webcam | ✅ Yes |
-| Strata Dashboard | Our own dashboard on port 82: show, hide, move and resize every panel, macros in one A-Z list with plain names, G-code preview layer by layer, filament lanes, the VDS dryer (one chamber or both), the chamber light. Its Settings pick which page the plain printer address (port 80) opens; Mainsail is also on port 83 | 🧪 Not yet on a C5 |
+| Strata Dashboard | Our own dashboard on port 82: show, hide, move and resize every panel, macros in one A-Z list with plain names, G-code preview layer by layer, filament lanes, the VDS dryer (one chamber or both), the chamber light, Check for updates and Install updates in the System panel. Its Settings pick which page the plain printer address (port 80) opens; Mainsail is also on port 83 | 🧪 Not yet on a C5 |
 | Screen | HelixScreen with tool/material-aware filament controls and persistent settings | ✅ Yes |
 | Obico | Remote watching, notifications and failure detection through obico.io or your own server, linked from the touchscreen ([how](obico.md)) | 🧪 Not yet on hardware‡ |
 | AI print check | Watches the print through the camera on the printer itself and pauses or warns on spaghetti, warping or a loose first layer. Off until you turn it on ([how](ai-check.md)) | 🧪 Not yet on a failed print§§ |
