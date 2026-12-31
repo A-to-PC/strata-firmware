@@ -26,6 +26,13 @@ these into its versioned entry, and clear this section (see `docs/building.md`,
   - **Pick what `http://<printer-ip>/` opens**: Mainsail (as before), Fluidd
     or Strata Dashboard, in Strata Dashboard's Settings. Each page keeps its
     own port too: Fluidd 81, Strata Dashboard 82, and Mainsail now also on 83.
+  - **Dryer and light in Strata Dashboard** (added to R18 on 01/01/2027):
+    the Filament lanes panel shows each VDS drying chamber (A and B) with its
+    temperature, humidity and time left, and starts or stops it with your own
+    heat (45-85 C) and time (1-48 hours), one chamber or both at once. A light
+    button in the top bar (and a Lights panel) turns the chamber light on and
+    off. Tested on a Creator 5 Pro: the light switched on and off from the
+    dashboard, and the dryer controls were used by the owner.
   - Tested: static tests for the port choice (what the printer writes, what
     nginx serves, the start-up fallback to Mainsail); the dashboard itself was
     used on a Kobra 3 Max and is installed on a Creator 5 Pro.
