@@ -17,8 +17,10 @@ Everything is on the printer's own address:
 
 | | |
 |---|---|
-| `http://<printer-ip>/` | Mainsail |
+| `http://<printer-ip>/` | Mainsail, or the page you pick in Strata Dashboard's Settings |
 | `http://<printer-ip>:81/` | Fluidd |
+| `http://<printer-ip>:82/` | Strata Dashboard |
+| `http://<printer-ip>:83/` | Mainsail (always) |
 | `http://<printer-ip>:7125` | Moonraker's API — what slicers upload to |
 | `http://<printer-ip>/webcam/` | the camera stream (mjpg-streamer on `:8080`) |
 | `ssh root@<printer-ip>` | the shell — password from `strata-password.txt` |

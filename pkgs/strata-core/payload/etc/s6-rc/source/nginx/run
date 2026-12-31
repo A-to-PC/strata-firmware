@@ -35,6 +35,17 @@ if [ ! -f $MODDIR/nginx/nginx.conf ]; then
     sleep 5
     exit 1
 fi
+# PORT 80'S PAGE. nginx.conf's port 80 server includes this one `root` line,
+# which Moonraker's strata_web writes when the owner picks a page. Missing (a
+# first boot, before Moonraker) or not one of the three lines strata_web
+# writes, it is set to Mainsail here: a bad include would stop nginx starting.
+WEBDEF=/usr/data/strata-data/web-default.conf
+case "`cat $WEBDEF 2>/dev/null`" in
+    "root $MODDIR/www/mainsail;"|"root $MODDIR/www/fluidd;"|"root $MODDIR/www/strata-dashboard;") ;;
+    *)  mkdir -p /usr/data/strata-data
+        echo "root $MODDIR/www/mainsail;" > $WEBDEF ;;
+esac
+
 # nginx writes this even under `daemon off;` (measured), and nothing reads it.
 # Removed so nothing on this printer ever starts to.
 rm -f $MODDIR/nginx/logs/nginx.pid

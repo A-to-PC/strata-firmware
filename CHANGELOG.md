@@ -11,6 +11,19 @@ bullet is one feed push; when this list reaches **five**, cut a release, fold
 these into its versioned entry, and clear this section (see `docs/building.md`,
 "Feed-only fixes and the every-fifth release").
 
+- **R18: Strata Dashboard, and a choice of page on the plain printer address.**
+  - **Strata Dashboard** on `http://<printer-ip>:82/`: our own web page for
+    the printer. Every panel (print job, temperatures and graph, camera, move,
+    filament, fans, macros, files, console, bed mesh, skip objects, history,
+    speed limits, system, G-code preview layer by layer) can be shown, hidden,
+    moved and resized, and the layout is kept on the printer. Macros are in
+    one A-Z list with plain names and a search.
+  - **Pick what `http://<printer-ip>/` opens**: Mainsail (as before), Fluidd
+    or Strata Dashboard, in Strata Dashboard's Settings. Each page keeps its
+    own port too: Fluidd 81, Strata Dashboard 82, and Mainsail now also on 83.
+  - Tested: static tests for the port choice (what the printer writes, what
+    nginx serves, the start-up fallback to Mainsail); the dashboard itself was
+    used on a Kobra 3 Max. Not yet on a Creator 5 or Creator 5 Pro.
 - **R17: the first-start wizard survives a power cut, Restart and Shut down
   work from the web pages, and dryer buttons for Fluidd and Mainsail.**
   - **The first-start wizard keeps its place.** It asks you to switch the

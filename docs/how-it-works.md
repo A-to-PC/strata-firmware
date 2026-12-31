@@ -62,7 +62,8 @@ klipper      longrun   klippy            (depends on mcu-bringup)
 wifi         longrun   wpa_supplicant on wlan0
 wifi-dhcp    longrun   udhcpc, on wpa_supplicant's association
                        events                      (depends on wifi)
-nginx        longrun   nginx (Mainsail on :80 and Fluidd on :81)
+nginx        longrun   nginx (port 80 = the page picked, Mainsail by default;
+                       Fluidd :81, Strata Dashboard :82, Mainsail :83)
 moonraker    longrun   moonraker on :7125
 camera       longrun   mjpg-streamer on :8080 (nginx proxies it at /webcam/)
 ntp          longrun   sntpd, the clock (there is no RTC and no battery)
