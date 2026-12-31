@@ -18,12 +18,17 @@ these into its versioned entry, and clear this section (see `docs/building.md`,
     speed limits, system, G-code preview layer by layer) can be shown, hidden,
     moved and resized, and the layout is kept on the printer. Macros are in
     one A-Z list with plain names and a search.
+  - **Updates in Strata Dashboard's Settings** (added to R18 on 31/12/2026):
+    Check for updates, Update (with a progress bar) and Power cycle (through
+    a network power switch, see the network power guide). Check and Update
+    wait while the printer is printing. Not yet pressed on a printer: shown
+    on a Creator 5 Pro mid-print, where Check and Update stayed locked.
   - **Pick what `http://<printer-ip>/` opens**: Mainsail (as before), Fluidd
     or Strata Dashboard, in Strata Dashboard's Settings. Each page keeps its
     own port too: Fluidd 81, Strata Dashboard 82, and Mainsail now also on 83.
   - Tested: static tests for the port choice (what the printer writes, what
     nginx serves, the start-up fallback to Mainsail); the dashboard itself was
-    used on a Kobra 3 Max. Not yet on a Creator 5 or Creator 5 Pro.
+    used on a Kobra 3 Max and is installed on a Creator 5 Pro.
 - **R17: the first-start wizard survives a power cut, Restart and Shut down
   work from the web pages, and dryer buttons for Fluidd and Mainsail.**
   - **The first-start wizard keeps its place.** It asks you to switch the
