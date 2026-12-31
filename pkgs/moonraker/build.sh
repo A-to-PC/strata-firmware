@@ -31,6 +31,18 @@ pkg_stage "$_src" "moonraker"
 # HelixScreen as "Unknown". (PKG_EXCLUDE strips only the root .version stamp.)
 echo "$MOONRAKER_VERSION" > "$PKG_WORK/stage$MODDIR/moonraker/.version"
 rm -rf "$PKG_WORK/stage$MODDIR/moonraker/tests"
+# REBOOT AND SHUT DOWN FROM THE WEB PAGES. Moonraker decides it is inside a
+# container when process 1 is not called "init" or "systemd" (machine.py,
+# _check_inside_container, the /proc/1/sched fallback) and then refuses
+# /machine/reboot and /machine/shutdown: "Cannot reboot from within a lxc
+# container" (Creator 5 Pro, 01/01/2027). FlashForge's process 1 is
+# "linuxrc", its real init, so linuxrc is added to the names it accepts.
+# The guard stops the build if that line ever changes upstream, rather than
+# shipping a printer whose buttons fail again.
+_machine="$PKG_WORK/stage$MODDIR/moonraker/components/machine.py"
+grep -q 'if proc_name not in \["init", "systemd"\]:' "$_machine" || pkg_die \
+    "moonraker: machine.py container check changed; see pkgs/moonraker/build.sh"
+sed -i 's/if proc_name not in \["init", "systemd"\]:/if proc_name not in ["init", "systemd", "linuxrc"]:/' "$_machine"
 # Our own components (payload/moonraker/components), beside Moonraker's: a
 # component is a module in moonraker.components, loaded when its section is
 # in the config. File by file: Moonraker's components/ already exists in the

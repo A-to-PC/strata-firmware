@@ -38,11 +38,20 @@ these into its versioned entry, and clear this section (see `docs/building.md`,
     line as Settings > Updates. Tested on a Creator 5 Pro: Check for updates
     polled the feed and reported up to date (the printer's update log shows
     each check).
+  - **Restart and Shut down from the web pages really work now** (added to
+    R18 on 01/01/2027). Moonraker took the printer for an LXC container,
+    because the first program the printer starts is called `linuxrc`, and
+    refused both with "Cannot reboot from within a lxc container" (seen from
+    Strata Dashboard's System panel on a Creator 5 Pro). Moonraker now
+    accepts `linuxrc`, and the build stops if that line of Moonraker ever
+    changes. Tested on a Creator 5 Pro: after the fix and a power cycle,
+    Moonraker no longer reports a container.
   - Tested: static tests for the port choice (what the printer writes, what
     nginx serves, the start-up fallback to Mainsail); the dashboard itself was
     used on a Kobra 3 Max and is installed on a Creator 5 Pro.
-- **R17: the first-start wizard survives a power cut, Restart and Shut down
-  work from the web pages, and dryer buttons for Fluidd and Mainsail.**
+- **R17: the first-start wizard survives a power cut, a restart stand-in for
+  the web pages (it did not make Restart work on its own, see R18), and dryer
+  buttons for Fluidd and Mainsail.**
   - **The first-start wizard keeps its place.** It asks you to switch the
     printer off and on part way through; if the power went off within about
     30 seconds of that screen, the step it had reached was never written to
@@ -52,6 +61,9 @@ these into its versioned entry, and clear this section (see `docs/building.md`,
   - **Restart and Shut down from Fluidd and Mainsail.** Moonraker runs these
     through `sudo`, which the printer does not have, so the buttons did
     nothing. A small stand-in now passes the reboot or shutdown straight on.
+    **Correction (01/01/2027): this alone did not make the buttons work.**
+    Moonraker refused both before it reached the stand-in, with "Cannot
+    reboot from within a lxc container". Fixed in R18, see above.
   - **Dryer buttons.** `VDS_DRY_START` (both chambers and the PLA preset
     unless you say otherwise: `CHAMBER=`, `MATERIAL=`, `TEMP=`, `HOURS=`) and
     `VDS_DRY_STOP` (both chambers unless `CHAMBER=`) show up as buttons in
