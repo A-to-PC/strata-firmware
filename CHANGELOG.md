@@ -38,6 +38,11 @@ these into its versioned entry, and clear this section (see `docs/building.md`,
     line as Settings > Updates. Tested on a Creator 5 Pro: Check for updates
     polled the feed and reported up to date (the printer's update log shows
     each check).
+  - **Time elapsed in the Print job panel** (added to R18 on 01/01/2027):
+    clock time since the print started, heat-up and pauses included, next
+    to Printing for (time spent printing). Seen working by the owner on the
+    same dashboard against a Kobra 3 Max; not yet watched during a print on
+    a Creator 5 Pro.
   - **Restart and Shut down from the web pages really work now** (added to
     R18 on 01/01/2027). Moonraker took the printer for an LXC container,
     because the first program the printer starts is called `linuxrc`, and
